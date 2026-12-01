@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuote, useQuoteDispatch } from '../context/QuoteContext';
 import { usePricing } from '../context/PricingContext';
-import { WINDOW_TYPES, DOOR_TYPES, SLIDING_DOOR_TYPES, DOOR_VARIANTS, GLASS_TYPES, findPriceEntry, calcLineItem } from '../data/products';
+import { WINDOW_TYPES, DOOR_TYPES, SLIDING_DOOR_TYPES, DOOR_VARIANTS, GLASS_TYPES, findPriceEntry, findQuickWindowEntry, calcLineItem } from '../data/products';
 import CameraMeasure from './CameraMeasure';
 import {
   Plus,
@@ -292,6 +292,16 @@ function ItemCard({ item, index, dispatch, measureFrom, priceEntries, pricingLoa
   const typeMap = isWindow ? WINDOW_TYPES : isDoor ? DOOR_TYPES : SLIDING_DOOR_TYPES;
   const typeEntries = Object.entries(typeMap);
   const typeIllustration = TYPE_ILLUSTRATIONS[item.subType];
+
+  const quickType = quick && isWindow && priceEntries.length
+    ? findQuickWindowEntry(priceEntries, item.width, item.height)?.product_type
+    : null;
+
+  useEffect(() => {
+    if (quickType && quickType !== item.subType) {
+      dispatch({ type: 'UPDATE_ITEM', id: item.id, updates: { subType: quickType } });
+    }
+  }, [quickType, item.subType, item.id, dispatch]);
 
   const updateDim = (dim, value) => {
     dispatch({ type: 'UPDATE_ITEM', id: item.id, updates: { [dim]: parseInt(value) || 0 } });

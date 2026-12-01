@@ -95,6 +95,20 @@ export function findPriceEntry(entries, productType, widthInches, heightInches) 
   return larger[0] ?? null;
 }
 
+const QUICK_WINDOW_TYPES = ['single_hung', 'horizontal_roller_xo', 'horizontal_roller_xox'];
+
+// Quick & Easy: smallest standard window (any style) that fits the opening, cheapest on a tie.
+export function findQuickWindowEntry(entries, widthInches, heightInches) {
+  const fits = entries.filter(
+    (e) =>
+      QUICK_WINDOW_TYPES.includes(e.product_type) &&
+      widthInches <= e.width_max &&
+      heightInches <= e.height_max
+  );
+  const area = (e) => e.width_max * e.height_max;
+  return fits.sort((a, b) => area(a) - area(b) || (a.base_price ?? Infinity) - (b.base_price ?? Infinity))[0] ?? null;
+}
+
 /**
  * Calculate a single line item price.
  * Returns null if no matching entry found or price not set.
