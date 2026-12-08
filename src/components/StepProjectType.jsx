@@ -1,30 +1,31 @@
 import { useQuote, useQuoteDispatch } from '../context/QuoteContext';
+import { useLang } from '../i18n';
 import { ArrowRight, PanelTop, DoorOpen, Home, PanelLeftOpen } from 'lucide-react';
 
 const PROJECT_TYPES = [
   {
     id: 'windows',
     icon: PanelTop,
-    title: 'Windows Only',
-    desc: 'Hurricane impact windows (3 minimum)',
+    titleKey: 'projectType.windows.title',
+    descKey: 'projectType.windows.desc',
   },
   {
     id: 'doors',
     icon: DoorOpen,
-    title: 'Doors Only',
-    desc: 'Hurricane impact entry doors — no minimum',
+    titleKey: 'projectType.doors.title',
+    descKey: 'projectType.doors.desc',
   },
   {
     id: 'sliding_doors',
     icon: PanelLeftOpen,
-    title: 'Sliding Doors',
-    desc: 'Sliding glass doors — no minimum',
+    titleKey: 'projectType.sliding.title',
+    descKey: 'projectType.sliding.desc',
   },
   {
     id: 'both',
     icon: Home,
-    title: 'Windows & Doors',
-    desc: 'Complete hurricane protection package',
+    titleKey: 'projectType.both.title',
+    descKey: 'projectType.both.desc',
     popular: true,
   },
 ];
@@ -32,19 +33,20 @@ const PROJECT_TYPES = [
 export default function StepProjectType() {
   const state = useQuote();
   const dispatch = useQuoteDispatch();
+  const { t } = useLang();
   const canProceed = !!state.projectType;
 
   return (
     <div className="max-w-md mx-auto px-5 py-14 animate-fade-in">
       <h2 className="text-xl font-semibold text-primary text-center mb-1.5">
-        What are you looking for?
+        {t('projectType.title')}
       </h2>
       <p className="text-sm text-muted text-center mb-10">
-        Select the type of hurricane impact products you need.
+        {t('projectType.subtitle')}
       </p>
 
       <div className="space-y-3">
-        {PROJECT_TYPES.map(({ id, icon: Icon, title, desc, popular }) => {
+        {PROJECT_TYPES.map(({ id, icon: Icon, titleKey, descKey, popular }) => {
           const selected = state.projectType === id;
           return (
             <button
@@ -58,7 +60,7 @@ export default function StepProjectType() {
             >
               {popular && (
                 <span className="absolute -top-2.5 right-4 bg-accent text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full tracking-wide uppercase">
-                  Popular
+                  {t('projectType.popular')}
                 </span>
               )}
               <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
@@ -67,8 +69,8 @@ export default function StepProjectType() {
                 <Icon className={`w-5 h-5 ${selected ? 'text-accent' : 'text-muted'}`} strokeWidth={1.5} />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium text-primary">{title}</div>
-                <div className="text-xs text-muted mt-0.5">{desc}</div>
+                <div className="text-sm font-medium text-primary">{t(titleKey)}</div>
+                <div className="text-xs text-muted mt-0.5">{t(descKey)}</div>
               </div>
               <div
                 className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
@@ -92,7 +94,7 @@ export default function StepProjectType() {
               : 'bg-slate-100 text-slate-300 cursor-not-allowed'
           }`}
         >
-          Continue
+          {t('common.continue')}
           <ArrowRight className="w-4 h-4" strokeWidth={2} />
         </button>
       </div>

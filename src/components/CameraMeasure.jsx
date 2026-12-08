@@ -9,8 +9,10 @@ import {
   ArrowLeftRight,
   ArrowUpDown,
 } from 'lucide-react';
+import { useLang } from '../i18n';
 
 export default function CameraMeasure({ onComplete, onCancel, itemType, measureFrom = 'inside' }) {
+  const { t } = useLang();
   const webcamRef = useRef(null);
   const [step, setStep] = useState('guide');
   const [photo, setPhoto] = useState(null);
@@ -29,7 +31,7 @@ export default function CameraMeasure({ onComplete, onCancel, itemType, measureF
   const totalWidth = parseInt(widthWhole) || 0;
   const totalHeight = parseInt(heightWhole) || 0;
   const canSubmit = totalWidth > 0 && totalHeight > 0;
-  const label = itemType === 'window' ? 'window' : 'door';
+  const isWindow = itemType === 'window';
   const isInside = measureFrom === 'inside';
 
 
@@ -41,9 +43,9 @@ export default function CameraMeasure({ onComplete, onCancel, itemType, measureF
           <div className="flex items-center gap-2.5">
             <Ruler className="w-4 h-4 text-accent" strokeWidth={1.5} />
             <div>
-              <h3 className="text-sm font-semibold text-primary">Measure Your {itemType === 'window' ? 'Window' : 'Door'}</h3>
+              <h3 className="text-sm font-semibold text-primary">{t(isWindow ? 'camera.title.window' : 'camera.title.door')}</h3>
               <span className="text-[10px] font-medium text-muted uppercase tracking-wide">
-                {isInside ? 'Inside' : 'Outside'} Measurement
+                {t(isInside ? 'camera.subtitle.inside' : 'camera.subtitle.outside')}
               </span>
             </div>
           </div>
@@ -57,46 +59,44 @@ export default function CameraMeasure({ onComplete, onCancel, itemType, measureF
           {step === 'guide' && (
             <div className="p-4 space-y-4">
               <p className="text-xs text-muted text-center">
-                {isInside
-                  ? 'Measure from inside — wall to wall and sill to top.'
-                  : 'Measure from outside — border to border where the frame sits.'}
+                {t(isInside ? 'camera.guide.inside' : 'camera.guide.outside')}
               </p>
 
-              {itemType === 'window' ? (
+              {isWindow ? (
                 isInside ? (
                   <div className="space-y-2">
-                    <img src="/inside_1.GIF" alt="Measure wall to wall" className="w-full rounded-lg" />
-                    <img src="/inside2.GIF" alt="Measure sill to top" className="w-full rounded-lg" />
+                    <img src="/inside_1.GIF" alt={t('camera.alt.wallToWall')} className="w-full rounded-lg" />
+                    <img src="/inside2.GIF" alt={t('camera.alt.sillToTop')} className="w-full rounded-lg" />
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <img src="/outside_1.GIF" alt="Measure edge to edge" className="w-full rounded-lg" />
-                    <img src="/outside_2.GIF" alt="Measure sill to top" className="w-full rounded-lg" />
+                    <img src="/outside_1.GIF" alt={t('camera.alt.edgeToEdge')} className="w-full rounded-lg" />
+                    <img src="/outside_2.GIF" alt={t('camera.alt.sillToTop')} className="w-full rounded-lg" />
                   </div>
                 )
               ) : (
                 <div className="space-y-2">
-                  <img src="/door_width.gif" alt="Measure door width" className="w-full rounded-lg" />
-                  <img src="/door_height.gif" alt="Measure door height" className="w-full rounded-lg" />
+                  <img src="/door_width.gif" alt={t('camera.alt.doorWidth')} className="w-full rounded-lg" />
+                  <img src="/door_height.gif" alt={t('camera.alt.doorHeight')} className="w-full rounded-lg" />
                 </div>
               )}
 
               <div className="space-y-2">
-                <Tip icon={ArrowLeftRight} text={`WIDTH: ${isInside ? 'Wall to wall' : 'Border to border'} measurement`} />
-                <Tip icon={ArrowUpDown} text={`HEIGHT: ${isInside ? 'Sill to top of opening' : 'Full frame height'}`} />
+                <Tip icon={ArrowLeftRight} text={t(isInside ? 'camera.tip.widthInside' : 'camera.tip.widthOutside')} />
+                <Tip icon={ArrowUpDown} text={t(isInside ? 'camera.tip.heightInside' : 'camera.tip.heightOutside')} />
               </div>
 
               <button
                 onClick={() => setStep('camera')}
                 className="w-full bg-amber-400 text-primary py-2.5 rounded-lg text-sm font-bold hover:bg-amber-300 shadow-lg shadow-amber-400/30 transition-colors cursor-pointer flex items-center justify-center gap-2"
               >
-                <Camera className="w-4 h-4" strokeWidth={1.5} /> Take Photo of {label}
+                <Camera className="w-4 h-4" strokeWidth={1.5} /> {t(isWindow ? 'camera.takePhoto.window' : 'camera.takePhoto.door')}
               </button>
               <button
                 onClick={() => setStep('enter')}
                 className="w-full text-center text-xs text-muted hover:text-primary cursor-pointer py-1"
               >
-                Skip photo — just enter measurements
+                {t('camera.skipPhoto')}
               </button>
             </div>
           )}
@@ -107,12 +107,12 @@ export default function CameraMeasure({ onComplete, onCancel, itemType, measureF
               {cameraError ? (
                 <div className="text-center py-12">
                   <Camera className="w-8 h-8 text-slate-300 mx-auto mb-3" strokeWidth={1.5} />
-                  <p className="text-sm text-muted">Camera not available.</p>
+                  <p className="text-sm text-muted">{t('camera.notAvailable')}</p>
                   <button
                     onClick={() => setStep('enter')}
                     className="mt-4 text-accent text-xs font-medium hover:underline cursor-pointer"
                   >
-                    Enter measurements manually
+                    {t('camera.enterManually')}
                   </button>
                 </div>
               ) : (
@@ -131,7 +131,9 @@ export default function CameraMeasure({ onComplete, onCancel, itemType, measureF
                       <div className="absolute inset-[15%] border border-white/40 border-dashed rounded-md" />
                       <div className="absolute bottom-3 left-0 right-0 text-center">
                         <span className="bg-black/50 text-white text-[11px] px-3 py-1 rounded-full">
-                          Align {label} {isInside ? 'opening' : 'frame'} inside the guide
+                          {isWindow
+                            ? t(isInside ? 'camera.align.windowInside' : 'camera.align.windowOutside')
+                            : t(isInside ? 'camera.align.doorInside' : 'camera.align.doorOutside')}
                         </span>
                       </div>
                     </div>
@@ -140,7 +142,7 @@ export default function CameraMeasure({ onComplete, onCancel, itemType, measureF
                     onClick={capturePhoto}
                     className="w-full mt-3 bg-amber-400 text-primary py-2.5 rounded-lg text-sm font-bold hover:bg-amber-300 shadow-lg shadow-amber-400/30 transition-colors cursor-pointer flex items-center justify-center gap-2"
                   >
-                    <Camera className="w-4 h-4" strokeWidth={1.5} /> Snap Photo
+                    <Camera className="w-4 h-4" strokeWidth={1.5} /> {t('camera.snap')}
                   </button>
                 </>
               )}
@@ -152,7 +154,7 @@ export default function CameraMeasure({ onComplete, onCancel, itemType, measureF
             <div className="p-4 space-y-3">
               {photo && (
                 <div className="relative rounded-lg overflow-hidden bg-slate-50">
-                  <img src={photo} alt="Captured" className="w-full max-h-[35vh] object-contain rounded-lg" />
+                  <img src={photo} alt={t('camera.alt.captured')} className="w-full max-h-[35vh] object-contain rounded-lg" />
                   <button
                     onClick={() => { setPhoto(null); setStep('camera'); }}
                     className="absolute top-2 right-2 bg-black/40 text-white p-1 rounded-md hover:bg-black/60 cursor-pointer"
@@ -160,20 +162,20 @@ export default function CameraMeasure({ onComplete, onCancel, itemType, measureF
                     <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
                   <div className="absolute bottom-2 left-2 bg-success/80 text-white text-[10px] px-2 py-0.5 rounded-full font-medium">
-                    Photo saved
+                    {t('camera.photoSaved')}
                   </div>
                 </div>
               )}
 
               <p className="text-xs text-muted text-center font-medium">
-                Enter your {isInside ? 'inside' : 'outside'} measurements
+                {t(isInside ? 'camera.enter.inside' : 'camera.enter.outside')}
               </p>
 
               {/* Width */}
               <div className="bg-slate-50 rounded-md p-3 space-y-2">
                 <label className="flex items-center gap-2 text-[10px] font-medium text-muted uppercase tracking-wide">
                   <ArrowLeftRight className="w-3.5 h-3.5 text-accent" strokeWidth={1.5} />
-                  Width {isInside ? '(wall to wall)' : '(border to border)'}
+                  {t(isInside ? 'camera.width.inside' : 'camera.width.outside')}
                 </label>
                 <div className="flex items-center gap-2">
                   <input
@@ -187,7 +189,7 @@ export default function CameraMeasure({ onComplete, onCancel, itemType, measureF
                     autoFocus
                     className="w-28 border border-border rounded-lg px-3 py-3 text-lg font-semibold text-primary focus:border-accent outline-none text-center bg-white"
                   />
-                  <span className="text-sm font-medium text-muted">inches</span>
+                  <span className="text-sm font-medium text-muted">{t('camera.inches')}</span>
                 </div>
               </div>
 
@@ -195,7 +197,7 @@ export default function CameraMeasure({ onComplete, onCancel, itemType, measureF
               <div className="bg-slate-50 rounded-md p-3 space-y-2">
                 <label className="flex items-center gap-2 text-[10px] font-medium text-muted uppercase tracking-wide">
                   <ArrowUpDown className="w-3.5 h-3.5 text-primary" strokeWidth={1.5} />
-                  Height {isInside ? '(sill to top)' : '(border to border)'}
+                  {t(isInside ? 'camera.height.inside' : 'camera.height.outside')}
                 </label>
                 <div className="flex items-center gap-2">
                   <input
@@ -208,7 +210,7 @@ export default function CameraMeasure({ onComplete, onCancel, itemType, measureF
                     placeholder="48"
                     className="w-28 border border-border rounded-lg px-3 py-3 text-lg font-semibold text-primary focus:border-accent outline-none text-center bg-white"
                   />
-                  <span className="text-sm font-medium text-muted">inches</span>
+                  <span className="text-sm font-medium text-muted">{t('camera.inches')}</span>
                 </div>
               </div>
 
@@ -221,7 +223,7 @@ export default function CameraMeasure({ onComplete, onCancel, itemType, measureF
                     : 'bg-slate-100 text-slate-300 cursor-not-allowed'
                 }`}
               >
-                Save Measurements <ChevronRight className="w-4 h-4" strokeWidth={2} />
+                {t('camera.save')} <ChevronRight className="w-4 h-4" strokeWidth={2} />
               </button>
 
               {!photo && (
@@ -229,7 +231,7 @@ export default function CameraMeasure({ onComplete, onCancel, itemType, measureF
                   onClick={() => setStep('camera')}
                   className="w-full text-center text-xs text-muted hover:text-primary cursor-pointer py-1"
                 >
-                  Want to add a photo?
+                  {t('camera.addPhoto')}
                 </button>
               )}
             </div>

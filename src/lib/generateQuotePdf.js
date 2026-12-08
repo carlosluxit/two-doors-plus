@@ -63,7 +63,7 @@ async function buildThumbsMap(items) {
   return map;
 }
 
-export async function generateQuotePdfBase64(quote, items) {
+export async function generateQuotePdfBase64(quote, items, pdfOptions = {}) {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   // Thumbnails are bundled in the JS; no network needed.
   const thumbsMap = await buildThumbsMap(items || []);
@@ -71,7 +71,7 @@ export async function generateQuotePdfBase64(quote, items) {
   // is unreliable with SVG data URIs. Without this the logo silently fails
   // to render and the header table collapses.
   const logoDataUri = await svgStringToPngDataUri(LOGO_SVG, 256);
-  const html = buildQuotePdfHtml(quote, items, origin, thumbsMap, logoDataUri);
+  const html = buildQuotePdfHtml(quote, items, origin, thumbsMap, logoDataUri, pdfOptions);
 
   return new Promise((resolve, reject) => {
     const iframe = document.createElement('iframe');

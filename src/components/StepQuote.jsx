@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuote, useQuoteDispatch } from '../context/QuoteContext';
 import { usePricing } from '../context/PricingContext';
-import { WINDOW_TYPES, DOOR_TYPES, SLIDING_DOOR_TYPES, DOOR_VARIANTS, GLASS_TYPES, findPriceEntry, calcLineItem } from '../data/products';
+import { useLang } from '../i18n';
+import { PRODUCT_CARD_BY_KEY, formatMoney, productImage, resolveItem, typeImage } from '../data/products';
 import { supabase } from '../lib/supabase';
+import { invokeFunction } from '../lib/functions';
 import { generateQuotePdfBase64 } from '../lib/generateQuotePdf';
+import { PHONE_DISPLAY } from '../lib/contact';
 import {
   Calendar,
   CreditCard,
@@ -16,36 +19,28 @@ import {
   Loader2,
   AlertCircle,
   Mail,
+  Tag,
   Check,
+  Info,
 } from 'lucide-react';
 
-const ALL_TYPES = { ...WINDOW_TYPES, ...DOOR_TYPES, ...SLIDING_DOOR_TYPES };
+// Columns added by supabase/migrations — the quote still saves if they are not there yet
+const OPTIONAL_QUOTE_COLUMNS = ['frame_color', 'language', 'quote_mode'];
+const OPTIONAL_ITEM_COLUMNS = ['config'];
 
-const TYPE_THUMBS = {
-  single_hung: '/types/single-hung.svg',
-  horizontal_roller_xo: '/types/horizontal-roller-xo.svg',
-  horizontal_roller_xox: '/types/horizontal-roller-xox.svg',
-  half_moon: '/types/half-moon.svg',
-  circle: '/types/circle.svg',
-  single_door: '/types/single-door.svg',
-  double_door: '/types/double-door.svg',
-  bermuda_door: '/types/bermuda-door.svg',
-  picture_window: '/types/picture-window.svg',
-  side_light: '/types/side-light.svg',
-  sgd_2_panel: '/types/sgd-2-panel.svg',
-  sgd_3_panel: '/types/sgd-3-panel.svg',
-  sgd_4_panel: '/types/sgd-4-panel.svg',
-};
-
-function getTypeName(item) {
-  return ALL_TYPES[item.subType]?.name || item.subType;
+async function insertRows(table, rows, optionalColumns) {
+  let { error } = await supabase.from(table).insert(rows);
+  if (error && (error.code === 'PGRST204' || /column/i.test(error.message || ''))) {
+    const strip = (row) => Object.fromEntries(Object.entries(row).filter(([k]) => !optionalColumns.includes(k)));
+    ({ error } = await supabase.from(table).insert(Array.isArray(rows) ? rows.map(strip) : strip(rows)));
+  }
+  return error;
 }
 
-function buildLineItems(items, priceEntries) {
+function buildLineItems(items, priceEntries, quick) {
   return items.map((item) => {
-    const entry = findPriceEntry(priceEntries, item.subType, item.width, item.height);
-    const calc = calcLineItem(entry, item.doorStyle, item.quantity || 1);
-    return { ...item, entry, calc, qty: item.quantity || 1 };
+    const r = resolveItem(priceEntries, item, quick);
+    return { ...item, productType: r.productType ?? item.subType, calc: r.calc ?? null, qty: item.quantity || 1 };
   });
 }
 
@@ -53,28 +48,48 @@ export default function StepQuote() {
   const state = useQuote();
   const dispatch = useQuoteDispatch();
   const { priceEntries, priceList } = usePricing();
+  const { t, lang } = useLang();
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
   const [submitted, setSubmitted] = useState(false);
+  const [promoInput, setPromoInput] = useState('');
+  const [promoStatus, setPromoStatus] = useState(null); // null | 'checking' | { ok, key }
   const submissionStartedRef = useRef(false); // sync guard against StrictMode double-mount
+  const savedRef = useRef(null); // { quote, items } as saved, for re-issuing the PDF
 
   const quoteDate = new Date();
   const expiryDate = new Date(quoteDate);
   expiryDate.setDate(expiryDate.getDate() + 5);
-  const formatDate = (d) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const formatDate = (d) => d.toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
-  const lineItems = buildLineItems(state.items, priceEntries);
+  const quick = state.quoteMode === 'quick';
+  const lineItems = buildLineItems(state.items, priceEntries, quick);
   const itemsSubtotal = lineItems.reduce((sum, li) => sum + (li.calc?.unitSubtotal ?? 0) * li.qty, 0);
   const markupAmount = lineItems.reduce((sum, li) => sum + (li.calc?.unitMarkup ?? 0) * li.qty, 0);
   const total = lineItems.reduce((sum, li) => sum + (li.calc?.lineTotal ?? 0), 0);
   const hasPrices = total > 0;
+  const unpricedCount = lineItems.filter((li) => !li.calc).length;
+  const promo = state.promo;
+  const finalTotal = promo ? promo.total : total;
 
   useEffect(() => {
     if (state.quoteGenerated || submitted) return;
     if (submissionStartedRef.current) return; // guard against StrictMode double-mount
     submissionStartedRef.current = true;
     submitQuote();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function sendQuoteEmail(quote, items, extra = {}) {
+    // The PDF is rendered client-side so it matches what the customer sees on screen.
+    let pdfBase64 = null;
+    try {
+      pdfBase64 = await generateQuotePdfBase64(quote, items, { customer: true, lang });
+    } catch (pdfErr) {
+      console.error('PDF generation failed:', pdfErr);
+    }
+    await invokeFunction('submit-quote', { quoteId: quote.id, pdfBase64, ...extra });
+  }
 
   async function submitQuote() {
     if (submitting) return;
@@ -84,40 +99,40 @@ export default function StepQuote() {
     try {
       const quoteId = crypto.randomUUID();
 
-      const { error: quoteErr } = await supabase
-        .from('quotes')
-        .insert({
-          id: quoteId,
-          quote_number: '',
-          price_list_id: priceList?.id ?? null,
-          price_list_name: priceList?.name ?? 'Manual',
-          client_first_name: state.clientInfo.firstName,
-          client_last_name: state.clientInfo.lastName,
-          client_email: state.clientInfo.email,
-          client_phone: state.clientInfo.phone,
-          client_address: state.clientInfo.address,
-          client_city: state.clientInfo.city,
-          client_zip: state.clientInfo.zip,
-          project_type: state.projectType,
-          measure_from: state.measureFrom,
-          items_subtotal: Math.round(itemsSubtotal * 100) / 100,
-          markup_rate: 0.30,
-          markup_amount: Math.round(markupAmount * 100) / 100,
-          total: Math.round(total * 100) / 100,
-          status: 'pending',
-        });
-
+      const quoteErr = await insertRows('quotes', {
+        id: quoteId,
+        quote_number: '',
+        price_list_id: priceList?.id ?? null,
+        price_list_name: priceList?.name ?? 'Manual',
+        client_first_name: state.clientInfo.firstName,
+        client_last_name: state.clientInfo.lastName,
+        client_email: state.clientInfo.email,
+        client_phone: state.clientInfo.phone,
+        client_address: state.clientInfo.address,
+        client_city: state.clientInfo.city,
+        client_zip: state.clientInfo.zip,
+        project_type: state.projectType,
+        measure_from: state.measureFrom,
+        items_subtotal: Math.round(itemsSubtotal * 100) / 100,
+        markup_rate: 0.30,
+        markup_amount: Math.round(markupAmount * 100) / 100,
+        total: Math.round(total * 100) / 100,
+        status: 'pending',
+        frame_color: state.frameColor,
+        language: lang,
+        quote_mode: state.quoteMode,
+      }, OPTIONAL_QUOTE_COLUMNS);
       if (quoteErr) throw quoteErr;
 
       const quoteItems = lineItems.map((li, idx) => ({
         quote_id: quoteId,
         item_category: li.itemCategory,
-        product_type: li.subType,
+        product_type: li.productType,
         label: li.label || null,
         width: li.width,
-        height: li.height,
+        height: li.height || 0,
         quantity: li.qty,
-        door_variant: li.doorStyle || null,
+        door_variant: li.itemCategory === 'door' ? li.doorStyle || 'traditional' : null,
         glass_type: li.glassType || null,
         base_price: li.calc?.basePrice ?? 0,
         install_fee: li.calc?.installFee ?? 0,
@@ -126,37 +141,24 @@ export default function StepQuote() {
         unit_total: li.calc?.unitTotal ?? 0,
         line_total: li.calc?.lineTotal ?? 0,
         sort_order: idx,
+        config: li.config || null,
       }));
 
-      const { error: itemsErr } = await supabase.from('quote_items').insert(quoteItems);
+      const itemsErr = await insertRows('quote_items', quoteItems, OPTIONAL_ITEM_COLUMNS);
       if (itemsErr) throw itemsErr;
 
-      // Read back the DB-generated quote number (e.g. DP-001) and the full saved quote for PDF
-      const { data: savedQuote } = await supabase
-        .from('quotes')
-        .select('*')
-        .eq('id', quoteId)
-        .single();
+      // Read back the DB-generated quote number (e.g. DP-001) and the saved rows for the PDF
+      const { data: savedQuote } = await supabase.from('quotes').select('*').eq('id', quoteId).single();
+      const { data: savedItems } = await supabase.from('quote_items').select('*').eq('quote_id', quoteId).order('sort_order');
 
-      // Generate PDF from the admin-style template (matches images + layout).
-      // This runs client-side so images are resolvable from the same origin.
-      let pdfBase64 = null;
-      try {
-        const { data: savedItems } = await supabase
-          .from('quote_items')
-          .select('*')
-          .eq('quote_id', quoteId)
-          .order('sort_order');
-        pdfBase64 = await generateQuotePdfBase64(savedQuote, savedItems || []);
-      } catch (pdfErr) {
-        console.error('PDF generation failed:', pdfErr);
-      }
+      // Carry what the customer chose even where the columns are not in the database yet
+      const quoteForPdf = { ...savedQuote, id: quoteId, frame_color: savedQuote?.frame_color ?? state.frameColor };
+      const itemsForPdf = (savedItems || []).map((row, i) => ({ ...row, config: row.config ?? quoteItems[i]?.config ?? null }));
+      savedRef.current = { quote: quoteForPdf, items: itemsForPdf };
 
       try {
-        await supabase.functions.invoke('submit-quote', {
-          body: { quoteId, pdfBase64 },
-        });
-      } catch (_) {}
+        await sendQuoteEmail(quoteForPdf, itemsForPdf);
+      } catch { /* the quote is saved; the team still sees it */ }
 
       dispatch({
         type: 'GENERATE_QUOTE',
@@ -172,12 +174,43 @@ export default function StepQuote() {
     }
   }
 
+  async function applyPromo(e) {
+    e.preventDefault();
+    const code = promoInput.trim();
+    if (!code) {
+      setPromoStatus({ ok: false, key: 'promo.errEmpty' });
+      return;
+    }
+    const quoteId = state.quoteData?.id;
+    if (!quoteId) return;
+
+    setPromoStatus('checking');
+    const res = await invokeFunction('apply-promo', { quoteId, code });
+    if (res.data?.ok) {
+      const applied = { code: res.data.code, discount: Number(res.data.discount), total: Number(res.data.total) };
+      dispatch({ type: 'SET_PROMO', promo: applied });
+      setPromoStatus({ ok: true, key: 'promo.applied' });
+      // Re-issue the email + PDF so they carry the same discounted total
+      if (savedRef.current) {
+        const quote = { ...savedRef.current.quote, total: applied.total, promo_code: applied.code, discount_amount: applied.discount };
+        sendQuoteEmail(quote, savedRef.current.items, { updated: true }).catch(() => {});
+      }
+      return;
+    }
+    const reason = res.data?.reason;
+    const key = reason === 'expired' ? 'promo.errExpired'
+      : reason === 'already_applied' ? 'promo.errAlready'
+      : reason === 'invalid' ? 'promo.errInvalid'
+      : 'promo.errUnavailable';
+    setPromoStatus({ ok: false, key });
+  }
+
   if (submitting) {
     return (
       <div className="max-w-sm mx-auto px-5 py-24 text-center animate-fade-in">
         <Loader2 className="w-8 h-8 text-accent animate-spin mx-auto mb-4" strokeWidth={1.5} />
-        <h2 className="text-lg font-semibold text-primary mb-1.5">Generating Your Quote</h2>
-        <p className="text-sm text-muted">Saving your details and sending confirmation...</p>
+        <h2 className="text-lg font-semibold text-primary mb-1.5">{t('quote.generating')}</h2>
+        <p className="text-sm text-muted">{t('quote.generatingSub')}</p>
       </div>
     );
   }
@@ -186,160 +219,183 @@ export default function StepQuote() {
     return (
       <div className="max-w-sm mx-auto px-5 py-24 text-center animate-fade-in">
         <AlertCircle className="w-8 h-8 text-danger mx-auto mb-4" strokeWidth={1.5} />
-        <h2 className="text-lg font-semibold text-primary mb-1.5">Something Went Wrong</h2>
-        <p className="text-sm text-muted mb-6">{submitError}</p>
+        <h2 className="text-lg font-semibold text-primary mb-1.5">{t('quote.errorTitle')}</h2>
+        <p className="text-sm text-muted mb-6">{t('quote.errorBody', { phone: PHONE_DISPLAY })}</p>
         <button
           onClick={submitQuote}
           className="bg-amber-400 text-primary px-6 py-2.5 rounded-lg text-sm font-bold hover:bg-amber-300 shadow-lg shadow-amber-400/30 cursor-pointer"
         >
-          Try Again
+          {t('quote.tryAgain')}
         </button>
       </div>
     );
   }
 
+  const describe = (li) => {
+    const parts = [];
+    if (li.itemCategory === 'door' && li.doorStyle && li.doorStyle !== 'traditional') parts.push(t(`doorStyle.${li.doorStyle}`));
+    if (li.config) parts.push(li.config);
+    if (li.glassType && !quick) parts.push(t(`glass.${li.glassType}`));
+    return parts.join(' · ');
+  };
+  const sizeOf = (li) =>
+    li.productType === 'circle'
+      ? `${li.width}" ${t('quote.diameterShort')}`
+      : li.productType === 'half_moon'
+      ? `${li.width}" + ${li.height}"`
+      : `${li.width}" × ${li.height}"`;
+  const thumbOf = (li) => {
+    const card = PRODUCT_CARD_BY_KEY[li.productKey];
+    return card && !card.doorKinds ? productImage(card.img, state.frameColor) : typeImage(li.productType, state.frameColor);
+  };
+
   return (
-    <div className="max-w-3xl mx-auto px-5 py-10 animate-slide-up">
-      {/* Quote Header */}
-      <div className="bg-primary text-white rounded-xl p-6 sm:p-8 mb-6">
-        <div className="flex items-start justify-between flex-wrap gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <Shield className="w-4 h-4 text-accent" strokeWidth={1.5} />
-              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-widest">EZPZ Windows</span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-semibold mb-1">Your Guaranteed Quote</h2>
-            <p className="text-slate-400 text-xs">
-              Quote #{state.quoteId || '\u2026'}
-            </p>
-          </div>
-          <div className="text-right">
-            {hasPrices ? (
-              <>
-                <div className="text-3xl sm:text-4xl font-semibold text-accent">
-                  ${Math.round(total).toLocaleString()}
-                </div>
-                <div className="text-[11px] text-slate-400 mt-1">Total Project Cost</div>
-              </>
-            ) : (
-              <div className="text-sm text-slate-400">
-                Custom quote — team will follow up
-              </div>
-            )}
-          </div>
+    <div className="max-w-3xl mx-auto px-4 sm:px-5 py-8 sm:py-10 animate-slide-up">
+      {/* Quote header — the one place a price is shown */}
+      <div className="bg-primary text-white rounded-xl p-5 sm:p-8 mb-6">
+        <div className="flex items-center gap-2 mb-2">
+          <Shield className="w-4 h-4 text-accent" strokeWidth={1.5} />
+          <span className="text-[11px] font-medium text-slate-400 uppercase tracking-widest">EZPZ Windows</span>
         </div>
-        <div className="mt-6 flex flex-wrap gap-3 text-xs">
+        <h2 className="text-xl sm:text-2xl font-semibold mb-1">{t('quote.title')}</h2>
+        <p className="text-slate-400 text-xs">{t('quote.number', { number: state.quoteId || '…' })}</p>
+
+        <div className="mt-5 pt-5 border-t border-white/10">
+          {hasPrices ? (
+            <>
+              <div className="text-[11px] font-semibold text-slate-300 uppercase tracking-widest mb-1">{t('quote.totalLabel')}</div>
+              {promo && (
+                <div className="text-sm text-slate-400 line-through tabular-nums">{formatMoney(total)}</div>
+              )}
+              <div data-testid="total-project-price" className="text-3xl sm:text-4xl font-bold text-amber-400 tabular-nums break-words">
+                {formatMoney(finalTotal)}
+              </div>
+              {promo && (
+                <div className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300">
+                  <Tag className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  {t('quote.discountLine', { code: promo.code, amount: formatMoney(promo.discount) })}
+                </div>
+              )}
+              <p className="text-xs text-slate-300 mt-2">{t('quote.includes')}</p>
+            </>
+          ) : (
+            <div className="text-sm text-slate-300">{t('quote.custom')}</div>
+          )}
+        </div>
+
+        <div className="mt-5 flex flex-wrap gap-2.5 text-xs">
           <div className="flex items-center gap-1.5 bg-white/5 px-3 py-1.5 rounded-md">
             <Calendar className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
-            <span className="text-slate-300">Issued: {formatDate(quoteDate)}</span>
+            <span className="text-slate-300">{t('quote.issued', { date: formatDate(quoteDate) })}</span>
           </div>
-          <div className="flex items-center gap-1.5 bg-accent/15 text-accent px-3 py-1.5 rounded-md font-medium">
+          <div className="flex items-center gap-1.5 bg-accent/15 text-accent-light px-3 py-1.5 rounded-md font-medium">
             <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Valid until: {formatDate(expiryDate)}</span>
+            <span>{t('quote.validUntil', { date: formatDate(expiryDate) })}</span>
           </div>
         </div>
       </div>
+
+      {hasPrices && unpricedCount > 0 && (
+        <div className="flex items-start gap-2.5 bg-accent/5 border border-accent/20 rounded-lg p-3.5 mb-6 text-xs text-slate-700">
+          <Info className="w-4 h-4 text-accent flex-shrink-0 mt-px" strokeWidth={1.5} />
+          <span>{t(unpricedCount === 1 ? 'quote.unpricedOne' : 'quote.unpricedMany', { count: unpricedCount })}</span>
+        </div>
+      )}
+
+      {/* Promo code */}
+      {hasPrices && (
+        <div className="border border-border bg-white rounded-lg p-4 sm:p-5 mb-6 print:hidden">
+          <label htmlFor="promo-code" className="text-xs font-semibold text-primary flex items-center gap-2 mb-2.5">
+            <Tag className="w-3.5 h-3.5 text-accent" strokeWidth={1.75} /> {t('promo.label')}
+          </label>
+          {promo ? (
+            <div role="status" className="flex items-start gap-2 text-xs text-success font-medium">
+              <Check className="w-4 h-4 flex-shrink-0" strokeWidth={2} />
+              <span>{t('promo.applied', { code: promo.code, amount: formatMoney(promo.discount), total: formatMoney(promo.total) })}</span>
+            </div>
+          ) : (
+            <form onSubmit={applyPromo} className="flex gap-2">
+              <input
+                id="promo-code"
+                type="text"
+                autoCapitalize="characters"
+                autoComplete="off"
+                maxLength={32}
+                value={promoInput}
+                onChange={(e) => { setPromoInput(e.target.value.toUpperCase()); if (promoStatus !== 'checking') setPromoStatus(null); }}
+                placeholder={t('promo.placeholder')}
+                className="flex-1 min-w-0 border border-border rounded-lg px-3 py-2.5 text-sm font-medium tracking-wide text-primary uppercase placeholder:normal-case placeholder:font-normal placeholder:tracking-normal focus:border-accent outline-none"
+              />
+              <button
+                type="submit"
+                disabled={promoStatus === 'checking' || !submitted}
+                className="bg-amber-400 text-primary px-5 py-2.5 rounded-lg text-sm font-bold hover:bg-amber-300 shadow-lg shadow-amber-400/30 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center gap-2"
+              >
+                {promoStatus === 'checking' && <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} />}
+                {t('promo.apply')}
+              </button>
+            </form>
+          )}
+          {!promo && promoStatus && promoStatus !== 'checking' && (
+            <p role="alert" className="text-xs text-danger mt-2">{t(promoStatus.key, { phone: PHONE_DISPLAY })}</p>
+          )}
+        </div>
+      )}
 
       {/* Email notice */}
       {submitted && (
         <div className="flex items-center gap-2.5 bg-success/5 border border-success/20 rounded-lg p-3.5 mb-6">
           <Mail className="w-4 h-4 text-success flex-shrink-0" strokeWidth={1.5} />
-          <div className="text-xs">
-            <span className="font-medium text-success">Quote sent</span>{' '}
-            <span className="text-muted">to {state.clientInfo.email}</span>
+          <div className="text-xs min-w-0">
+            <span className="font-medium text-success">{t('quote.sent')}</span>{' '}
+            <span className="text-muted break-all">{t('quote.sentTo', { email: state.clientInfo.email })}</span>
           </div>
         </div>
       )}
 
       {/* Project Details */}
-      <div className="border border-border rounded-lg p-5 mb-6">
+      <div className="border border-border bg-white rounded-lg p-5 mb-6">
         <h3 className="text-xs font-semibold text-muted uppercase tracking-widest mb-3 flex items-center gap-2">
-          <FileText className="w-3.5 h-3.5" strokeWidth={1.5} /> Project Details
+          <FileText className="w-3.5 h-3.5" strokeWidth={1.5} /> {t('quote.projectDetails')}
         </h3>
         <div className="grid sm:grid-cols-2 gap-x-8 gap-y-2 text-sm">
-          <div><span className="text-muted text-xs">Client</span>{' '}<span className="text-primary font-medium">{state.clientInfo.firstName} {state.clientInfo.lastName}</span></div>
-          <div><span className="text-muted text-xs">Email</span>{' '}<span className="text-primary">{state.clientInfo.email}</span></div>
-          <div><span className="text-muted text-xs">Phone</span>{' '}<span className="text-primary">{state.clientInfo.phone}</span></div>
-          <div><span className="text-muted text-xs">Property</span>{' '}<span className="text-primary">{state.clientInfo.address}{state.clientInfo.city ? `, ${state.clientInfo.city}` : ''} {state.clientInfo.zip}</span></div>
-          <div><span className="text-muted text-xs">Measurement</span>{' '}<span className="text-primary capitalize">{state.measureFrom}</span></div>
-          <div></div>
+          <Detail label={t('quote.client')} value={`${state.clientInfo.firstName} ${state.clientInfo.lastName}`} strong />
+          <Detail label={t('quote.email')} value={state.clientInfo.email} />
+          <Detail label={t('quote.phone')} value={state.clientInfo.phone} />
+          <Detail label={t('quote.property')} value={`${state.clientInfo.address}${state.clientInfo.city ? `, ${state.clientInfo.city}` : ''} ${state.clientInfo.zip}`} />
+          <Detail label={t('quote.measurement')} value={t(state.measureFrom === 'outside' ? 'quote.measureOutside' : 'quote.measureInside')} />
+          {state.frameColor && <Detail label={t('quote.frameColor')} value={t(`frame.${state.frameColor}`)} />}
         </div>
       </div>
 
-      {/* Bill of Materials */}
-      <div className="border border-border rounded-lg overflow-hidden mb-6">
+      {/* What is included — no prices per item */}
+      <div className="border border-border bg-white rounded-lg overflow-hidden mb-6">
         <div className="px-5 py-4 border-b border-border">
           <h3 className="text-xs font-semibold text-muted uppercase tracking-widest flex items-center gap-2">
-            <FileText className="w-3.5 h-3.5" strokeWidth={1.5} /> Bill of Materials
+            <FileText className="w-3.5 h-3.5" strokeWidth={1.5} /> {t('quote.selection')}
           </h3>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-50 text-left">
-                <th className="px-4 py-2.5 text-[10px] font-semibold text-muted uppercase tracking-wide">#</th>
-                <th className="px-4 py-2.5 text-[10px] font-semibold text-muted uppercase tracking-wide">Item</th>
-                <th className="px-4 py-2.5 text-[10px] font-semibold text-muted uppercase tracking-wide">Size</th>
-                <th className="px-4 py-2.5 text-[10px] font-semibold text-muted uppercase tracking-wide text-center">Qty</th>
-                <th className="px-4 py-2.5 text-[10px] font-semibold text-muted uppercase tracking-wide text-right">Price</th>
-                <th className="px-4 py-2.5 text-[10px] font-semibold text-muted uppercase tracking-wide text-right">Installation</th>
-                <th className="px-4 py-2.5 text-[10px] font-semibold text-muted uppercase tracking-wide text-right">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lineItems.map((li, i) => (
-                <tr key={li.id} className="border-t border-border hover:bg-slate-50/50">
-                  <td className="px-4 py-3 text-xs text-muted">{i + 1}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      {TYPE_THUMBS[li.subType] && (
-                        <img src={TYPE_THUMBS[li.subType]} alt="" className="w-9 h-9 object-contain flex-shrink-0 opacity-70" />
-                      )}
-                      <div>
-                        <div className="text-xs font-medium text-primary">{li.label || getTypeName(li)}</div>
-                        <div className="text-[11px] text-muted">
-                          {getTypeName(li)}
-                          {li.doorStyle ? ` · ${DOOR_VARIANTS[li.doorStyle]}` : ''}
-                          {li.glassType && GLASS_TYPES[li.glassType] ? ` · ${GLASS_TYPES[li.glassType]}` : ''}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-slate-600">
-                    {li.subType === 'circle'
-                      ? `${li.width}" dia.`
-                      : li.subType === 'half_moon'
-                        ? `${li.width}" + ${li.height}"`
-                        : `${li.width}" × ${li.height}"`}
-                  </td>
-                  <td className="px-4 py-3 text-center text-xs text-slate-600">{li.qty}</td>
-                  <td className="px-4 py-3 text-right text-xs text-slate-600">
-                    {li.calc ? `$${Math.round(li.calc.displayPrice).toLocaleString()}` : <span className="text-accent text-[11px]">TBD</span>}
-                  </td>
-                  <td className="px-4 py-3 text-right text-xs text-slate-600">
-                    {li.calc ? `$${Math.round(li.calc.displayInstall).toLocaleString()}` : <span className="text-accent text-[11px]">TBD</span>}
-                  </td>
-                  <td className="px-4 py-3 text-right text-xs font-semibold text-primary">
-                    {li.calc ? `$${Math.round(li.calc.lineTotal).toLocaleString()}` : <span className="text-accent text-[11px]">TBD</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {hasPrices && (
-          <div className="border-t border-border px-5 py-4">
-            <div className="max-w-xs ml-auto">
-              <div className="flex justify-between items-center">
-                <span className="text-sm font-semibold text-primary">Total</span>
-                <span className="text-lg font-semibold text-accent">
-                  ${Math.round(total).toLocaleString()}
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
+        <ul>
+          {lineItems.map((li, i) => {
+            const thumb = thumbOf(li);
+            const detail = describe(li);
+            return (
+              <li key={li.id} className={`flex items-center gap-3 px-4 sm:px-5 py-3 ${i > 0 ? 'border-t border-border' : ''}`}>
+                {thumb && <img src={thumb} alt="" className="w-11 h-11 object-contain flex-shrink-0 rounded border border-slate-100 bg-white" />}
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-semibold text-primary">{li.label || t(`type.${li.productType}`)}</div>
+                  <div className="text-[11px] text-muted">
+                    {li.label ? `${t(`type.${li.productType}`)}${detail ? ' · ' : ''}` : ''}{detail}
+                  </div>
+                </div>
+                <div className="text-right flex-shrink-0">
+                  <div className="text-xs text-slate-700 tabular-nums">{sizeOf(li)}</div>
+                  <div className="text-[11px] text-muted">{t('common.qty')}: {li.qty}</div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
       {/* Guarantee */}
@@ -347,60 +403,66 @@ export default function StepQuote() {
         <div className="flex items-start gap-3">
           <Shield className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" strokeWidth={1.5} />
           <div>
-            <h4 className="text-sm font-semibold text-primary mb-1">Price Guarantee</h4>
-            <p className="text-xs text-muted leading-relaxed">
-              This quote is guaranteed for 5 days, subject to measurement verification and local code
-              compliance. Final pricing confirmed after the complimentary expert visit.
-            </p>
+            <h4 className="text-sm font-semibold text-primary mb-1">{t('quote.guaranteeTitle')}</h4>
+            <p className="text-xs text-muted leading-relaxed">{t('quote.guaranteeBody')}</p>
           </div>
         </div>
       </div>
 
       {/* Next Steps */}
-      <div className="border border-border rounded-lg p-5 mb-6">
-        <h3 className="text-sm font-semibold text-primary mb-4">Ready to Move Forward?</h3>
+      <div className="border border-border bg-white rounded-lg p-5 mb-6 print:hidden">
+        <h3 className="text-sm font-semibold text-primary mb-4">{t('quote.readyTitle')}</h3>
         <div className="grid sm:grid-cols-2 gap-3">
           <button className="flex items-center gap-3 p-3.5 bg-amber-400 text-primary rounded-lg text-sm font-bold hover:bg-amber-300 shadow-lg shadow-amber-400/30 transition-colors cursor-pointer">
             <CreditCard className="w-5 h-5" strokeWidth={1.5} />
             <div className="text-left">
-              <div>Secure with Deposit</div>
-              <div className="text-[11px] font-normal text-primary/70">Lock in your price today</div>
+              <div>{t('quote.deposit')}</div>
+              <div className="text-[11px] font-normal text-primary/70">{t('quote.depositSub')}</div>
             </div>
           </button>
           <button className="flex items-center gap-3 p-3.5 border border-primary text-primary rounded-lg text-sm font-medium hover:bg-primary/5 transition-colors cursor-pointer">
             <Calendar className="w-5 h-5" strokeWidth={1.5} />
             <div className="text-left">
-              <div>Schedule Expert Visit</div>
-              <div className="text-[11px] font-normal text-muted">Free — no obligation</div>
+              <div>{t('quote.visit')}</div>
+              <div className="text-[11px] font-normal text-muted">{t('quote.visitSub')}</div>
             </div>
           </button>
         </div>
         <div className="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted">
           <Phone className="w-3.5 h-3.5" strokeWidth={1.5} />
-          Or call us at (786) 555-1234
+          {t('quote.orCall', { phone: PHONE_DISPLAY })}
         </div>
       </div>
 
       {/* Actions */}
-      <div className="flex flex-wrap items-center justify-center gap-3 mb-8">
+      <div className="flex flex-wrap items-center justify-center gap-3 mb-8 print:hidden">
         <button
           onClick={() => window.print()}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-medium text-muted hover:text-primary hover:bg-slate-50 transition-colors cursor-pointer"
         >
-          <Printer className="w-3.5 h-3.5" strokeWidth={1.5} /> Print
+          <Printer className="w-3.5 h-3.5" strokeWidth={1.5} /> {t('quote.print')}
         </button>
         <button
           onClick={() => dispatch({ type: 'RESET' })}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-medium text-muted hover:text-primary hover:bg-slate-50 transition-colors cursor-pointer"
         >
-          <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} /> New Quote
+          <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} /> {t('quote.newQuote')}
         </button>
       </div>
 
       <div className="text-center text-[11px] text-slate-400 pb-8">
-        <p>This quote is an estimate based on the information provided. Final pricing subject to on-site measurement verification.</p>
-        <p className="mt-1.5">&copy; 2026 EZPZ Windows &middot; South Florida</p>
+        <p>{t('quote.disclaimer')}</p>
+        <p className="mt-1.5">&copy; {new Date().getFullYear()} EZPZ Windows &middot; South Florida</p>
       </div>
+    </div>
+  );
+}
+
+function Detail({ label, value, strong }) {
+  return (
+    <div className="min-w-0">
+      <span className="text-muted text-xs">{label}</span>{' '}
+      <span className={`text-primary break-words ${strong ? 'font-medium' : ''}`}>{value}</span>
     </div>
   );
 }

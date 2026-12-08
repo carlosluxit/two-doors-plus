@@ -1,30 +1,34 @@
 import { useState, useEffect } from 'react';
 import { useQuote, useQuoteDispatch } from '../context/QuoteContext';
 import { ArrowRight, ArrowLeft, Home, Square, X, AlertTriangle, Info, Check } from 'lucide-react';
+import { useLang } from '../i18n';
 
 function OutsideImages() {
+  const { t } = useLang();
   return (
     <div className="space-y-2">
-      <img src="/outside_1.GIF" alt="Measure edge to edge from outside" className="w-full rounded-lg" />
-      <img src="/outside_2.GIF" alt="Measure sill to top from outside" className="w-full rounded-lg" />
+      <img src="/outside_1.GIF" alt={t('method.alt.outsideWidth')} className="w-full rounded-lg" />
+      <img src="/outside_2.GIF" alt={t('method.alt.outsideHeight')} className="w-full rounded-lg" />
     </div>
   );
 }
 
 function InsideImages() {
+  const { t } = useLang();
   return (
     <div className="space-y-2">
-      <img src="/inside_1.GIF" alt="Measure wall to wall from inside" className="w-full rounded-lg" />
-      <img src="/inside2.GIF" alt="Measure sill to top from inside" className="w-full rounded-lg" />
+      <img src="/inside_1.GIF" alt={t('method.alt.insideWidth')} className="w-full rounded-lg" />
+      <img src="/inside2.GIF" alt={t('method.alt.insideHeight')} className="w-full rounded-lg" />
     </div>
   );
 }
 
 function DoorImages() {
+  const { t } = useLang();
   return (
     <div className="space-y-2">
-      <img src="/door_width.gif" alt="Measure door width" className="w-full rounded-lg" />
-      <img src="/door_height.gif" alt="Measure door height" className="w-full rounded-lg" />
+      <img src="/door_width.gif" alt={t('method.alt.doorWidth')} className="w-full rounded-lg" />
+      <img src="/door_height.gif" alt={t('method.alt.doorHeight')} className="w-full rounded-lg" />
     </div>
   );
 }
@@ -32,6 +36,7 @@ function DoorImages() {
 export default function StepMeasureMethod() {
   const state = useQuote();
   const dispatch = useQuoteDispatch();
+  const { t } = useLang();
   const hasDoors = state.projectType === 'doors' || state.projectType === 'both';
 
   const [showDoorsPopup, setShowDoorsPopup] = useState(false);
@@ -69,10 +74,10 @@ export default function StepMeasureMethod() {
   return (
     <div className="max-w-md mx-auto px-5 py-14 animate-fade-in">
       <h2 className="text-xl font-semibold text-primary text-center mb-1.5">
-        How Will You Measure?
+        {t('method.title')}
       </h2>
       <p className="text-sm text-muted text-center mb-10">
-        Select where you'll be taking measurements from.
+        {t('method.subtitle')}
       </p>
 
       <div className="grid grid-cols-2 gap-3 mb-8">
@@ -94,9 +99,9 @@ export default function StepMeasureMethod() {
           }`}>
             <Home className="w-4.5 h-4.5" strokeWidth={1.5} />
           </div>
-          <h3 className="text-sm font-medium text-primary mb-1">From Inside</h3>
+          <h3 className="text-sm font-medium text-primary mb-1">{t('method.inside.title')}</h3>
           <p className="text-[11px] text-muted leading-relaxed">
-            Wall to wall, sill to top of the opening.
+            {t('method.inside.desc')}
           </p>
           {selected === 'inside' && !hasDoors && (
             <div className="absolute top-3 right-3 w-4 h-4 bg-accent rounded-full flex items-center justify-center">
@@ -120,9 +125,9 @@ export default function StepMeasureMethod() {
           }`}>
             <Square className="w-4.5 h-4.5" strokeWidth={1.5} />
           </div>
-          <h3 className="text-sm font-medium text-primary mb-1">From Outside</h3>
+          <h3 className="text-sm font-medium text-primary mb-1">{t('method.outside.title')}</h3>
           <p className="text-[11px] text-muted leading-relaxed">
-            Border to border — full frame dimensions.
+            {t('method.outside.desc')}
           </p>
           {selected === 'outside' && (
             <div className="absolute top-3 right-3 w-4 h-4 bg-accent rounded-full flex items-center justify-center">
@@ -131,7 +136,7 @@ export default function StepMeasureMethod() {
           )}
           {hasDoors && (
             <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-accent text-white text-[9px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap tracking-wide uppercase">
-              Required for doors
+              {t('method.requiredForDoors')}
             </span>
           )}
         </button>
@@ -145,7 +150,7 @@ export default function StepMeasureMethod() {
         >
           <AlertTriangle className="w-4 h-4 text-accent flex-shrink-0" strokeWidth={1.5} />
           <span className="text-xs text-slate-700 font-medium text-left">
-            Doors must be measured from outside — tap to see how
+            {t('method.banner.doors')}
           </span>
         </button>
       )}
@@ -154,9 +159,9 @@ export default function StepMeasureMethod() {
         <div className="flex items-center justify-between border border-success/30 bg-success/5 rounded-lg px-4 py-3 mb-6">
           <div className="flex items-center gap-2">
             <Check className="w-4 h-4 text-success" strokeWidth={2} />
-            <span className="text-xs text-slate-700 font-medium">Got it — you'll measure from outside</span>
+            <span className="text-xs text-slate-700 font-medium">{t('method.gotIt.outside')}</span>
           </div>
-          <button onClick={() => setShowDoorsPopup(true)} className="text-[11px] text-muted underline cursor-pointer">Review</button>
+          <button onClick={() => setShowDoorsPopup(true)} className="text-[11px] text-muted underline cursor-pointer">{t('method.review')}</button>
         </div>
       )}
 
@@ -168,7 +173,7 @@ export default function StepMeasureMethod() {
         >
           <Info className="w-4 h-4 text-accent flex-shrink-0" strokeWidth={1.5} />
           <span className="text-xs text-slate-700 font-medium text-left">
-            Watch how to measure from outside before continuing
+            {t('method.banner.outside')}
           </span>
         </button>
       )}
@@ -176,9 +181,9 @@ export default function StepMeasureMethod() {
         <div className="flex items-center justify-between border border-success/30 bg-success/5 rounded-lg px-4 py-3 mb-6">
           <div className="flex items-center gap-2">
             <Check className="w-4 h-4 text-success" strokeWidth={2} />
-            <span className="text-xs text-slate-700 font-medium">Got it — you'll measure from outside</span>
+            <span className="text-xs text-slate-700 font-medium">{t('method.gotIt.outside')}</span>
           </div>
-          <button onClick={() => setShowWindowsPopup(true)} className="text-[11px] text-muted underline cursor-pointer">Review</button>
+          <button onClick={() => setShowWindowsPopup(true)} className="text-[11px] text-muted underline cursor-pointer">{t('method.review')}</button>
         </div>
       )}
 
@@ -190,7 +195,7 @@ export default function StepMeasureMethod() {
         >
           <Info className="w-4 h-4 text-primary flex-shrink-0" strokeWidth={1.5} />
           <span className="text-xs text-slate-700 font-medium text-left">
-            Watch how to measure from inside before continuing
+            {t('method.banner.inside')}
           </span>
         </button>
       )}
@@ -198,9 +203,9 @@ export default function StepMeasureMethod() {
         <div className="flex items-center justify-between border border-success/30 bg-success/5 rounded-lg px-4 py-3 mb-6">
           <div className="flex items-center gap-2">
             <Check className="w-4 h-4 text-success" strokeWidth={2} />
-            <span className="text-xs text-slate-700 font-medium">Got it — you'll measure from inside</span>
+            <span className="text-xs text-slate-700 font-medium">{t('method.gotIt.inside')}</span>
           </div>
-          <button onClick={() => setShowInsidePopup(true)} className="text-[11px] text-muted underline cursor-pointer">Review</button>
+          <button onClick={() => setShowInsidePopup(true)} className="text-[11px] text-muted underline cursor-pointer">{t('method.review')}</button>
         </div>
       )}
 
@@ -210,7 +215,7 @@ export default function StepMeasureMethod() {
           onClick={() => dispatch({ type: 'PREV_STEP' })}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm text-muted hover:text-primary hover:bg-slate-50 transition-colors cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} /> Back
+          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} /> {t('common.back')}
         </button>
         <button
           disabled={!canContinue}
@@ -221,7 +226,7 @@ export default function StepMeasureMethod() {
               : 'bg-slate-100 text-slate-300 cursor-not-allowed'
           }`}
         >
-          Continue <ArrowRight className="w-4 h-4" strokeWidth={2} />
+          {t('common.continue')} <ArrowRight className="w-4 h-4" strokeWidth={2} />
         </button>
       </div>
 
@@ -235,50 +240,51 @@ export default function StepMeasureMethod() {
 /* ── Unified popup ──────────────────────────────────────── */
 const POPUP_CONFIG = {
   'outside-doors': {
-    title: 'Measuring From Outside',
-    subtitle: 'Required for all door measurements',
+    titleKey: 'method.popup.outsideTitle',
+    subtitleKey: 'method.popup.doorsSubtitle',
     icon: AlertTriangle,
     images: DoorImages,
     showDiagram: true,
     showWhy: true,
-    buttonText: "I Understand — I'll Measure From Outside",
+    buttonKey: 'method.popup.understandButton',
     steps: [
-      { title: 'Go outside the home', desc: 'Stand outside where you can see the full door frame.' },
-      { title: 'Measure the WIDTH', desc: 'Outer edge to outer edge of the frame.' },
-      { title: 'Measure the HEIGHT', desc: 'Threshold (bottom sill) to top outer edge.' },
+      { titleKey: 'method.popup.step.goOutside', descKey: 'method.popup.step.goOutsideDoorDesc' },
+      { titleKey: 'method.popup.step.width', descKey: 'method.popup.step.outsideWidthDesc' },
+      { titleKey: 'method.popup.step.height', descKey: 'method.popup.step.doorHeightDesc' },
     ],
   },
   'outside-windows': {
-    title: 'Measuring From Outside',
-    subtitle: 'Window measurement guide',
+    titleKey: 'method.popup.outsideTitle',
+    subtitleKey: 'method.popup.windowsSubtitle',
     icon: Info,
     images: OutsideImages,
     showDiagram: false,
     showWhy: false,
-    buttonText: 'Got It — Continue',
+    buttonKey: 'method.popup.gotItButton',
     steps: [
-      { title: 'Go outside the home', desc: 'Stand outside where you can see the full window frame.' },
-      { title: 'Measure the WIDTH', desc: 'Outer edge to outer edge of the frame.' },
-      { title: 'Measure the HEIGHT', desc: 'Outer bottom sill to outer top edge.' },
+      { titleKey: 'method.popup.step.goOutside', descKey: 'method.popup.step.goOutsideWindowDesc' },
+      { titleKey: 'method.popup.step.width', descKey: 'method.popup.step.outsideWidthDesc' },
+      { titleKey: 'method.popup.step.height', descKey: 'method.popup.step.windowOutsideHeightDesc' },
     ],
   },
   inside: {
-    title: 'Measuring From Inside',
-    subtitle: 'Window measurement guide',
+    titleKey: 'method.popup.insideTitle',
+    subtitleKey: 'method.popup.windowsSubtitle',
     icon: Home,
     images: InsideImages,
     showDiagram: false,
     showWhy: false,
-    buttonText: 'Got It — Continue',
+    buttonKey: 'method.popup.gotItButton',
     steps: [
-      { title: 'Stay inside the home', desc: 'Stand inside facing the window opening.' },
-      { title: 'Measure the WIDTH', desc: 'Left inner edge to right inner edge of the opening.' },
-      { title: 'Measure the HEIGHT', desc: 'Inner bottom sill to inner top edge.' },
+      { titleKey: 'method.popup.step.stayInside', descKey: 'method.popup.step.stayInsideDesc' },
+      { titleKey: 'method.popup.step.width', descKey: 'method.popup.step.insideWidthDesc' },
+      { titleKey: 'method.popup.step.height', descKey: 'method.popup.step.insideHeightDesc' },
     ],
   },
 };
 
 function MeasurePopup({ type, onClose }) {
+  const { t } = useLang();
   const config = POPUP_CONFIG[type];
   const Icon = config.icon;
 
@@ -292,8 +298,8 @@ function MeasurePopup({ type, onClose }) {
               <Icon className="w-4 h-4 text-accent" strokeWidth={1.5} />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-primary">{config.title}</h3>
-              <p className="text-[11px] text-muted">{config.subtitle}</p>
+              <h3 className="text-sm font-semibold text-primary">{t(config.titleKey)}</h3>
+              <p className="text-[11px] text-muted">{t(config.subtitleKey)}</p>
             </div>
           </div>
           <button onClick={onClose} className="p-1.5 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors">
@@ -304,30 +310,29 @@ function MeasurePopup({ type, onClose }) {
         <div className="flex-1 overflow-auto px-5 py-5 space-y-5">
           {config.showWhy && (
             <div className="bg-accent/5 border border-accent/20 rounded-lg p-4">
-              <p className="text-xs font-semibold text-slate-800 mb-1">Why measure from outside?</p>
+              <p className="text-xs font-semibold text-slate-800 mb-1">{t('method.popup.whyTitle')}</p>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Hurricane impact doors require precise outside frame measurements to ensure a proper fit
-                during installation.
+                {t('method.popup.whyBody')}
               </p>
             </div>
           )}
 
           <div>
-            <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">Photo Guide</p>
+            <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{t('method.popup.photoGuide')}</p>
             <config.images />
           </div>
 
           <div>
-            <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-3">Instructions</p>
+            <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-3">{t('method.popup.instructions')}</p>
             <div className="space-y-3">
-              {config.steps.map(({ title, desc }, i) => (
+              {config.steps.map(({ titleKey, descKey }, i) => (
                 <div key={i} className="flex gap-3">
                   <div className="w-5 h-5 bg-primary text-white rounded-full flex items-center justify-center text-[10px] font-semibold flex-shrink-0 mt-0.5">
                     {i + 1}
                   </div>
                   <div>
-                    <p className="text-xs font-medium text-primary">{title}</p>
-                    <p className="text-[11px] text-muted leading-relaxed">{desc}</p>
+                    <p className="text-xs font-medium text-primary">{t(titleKey)}</p>
+                    <p className="text-[11px] text-muted leading-relaxed">{t(descKey)}</p>
                   </div>
                 </div>
               ))}
@@ -336,25 +341,25 @@ function MeasurePopup({ type, onClose }) {
 
           {config.showDiagram && (
             <div className="bg-slate-50 rounded-lg p-4">
-              <p className="text-[10px] font-semibold text-muted text-center mb-3 uppercase tracking-widest">Diagram</p>
+              <p className="text-[10px] font-semibold text-muted text-center mb-3 uppercase tracking-widest">{t('method.popup.diagram')}</p>
               <div className="max-w-[180px] mx-auto">
                 <div className="border-4 border-slate-500 rounded-md aspect-[3/4] relative bg-slate-100">
                   <div className="absolute -top-4 -left-1 -right-1 flex items-center">
                     <div className="w-0 h-0 border-t-[3px] border-t-transparent border-b-[3px] border-b-transparent border-r-[5px] border-r-accent" />
                     <div className="flex-1 h-px bg-accent" />
-                    <span className="px-1 text-[8px] font-bold text-accent bg-slate-50 tracking-wider">WIDTH</span>
+                    <span className="px-1 text-[8px] font-bold text-accent bg-slate-50 tracking-wider">{t('method.popup.diagramWidth')}</span>
                     <div className="flex-1 h-px bg-accent" />
                     <div className="w-0 h-0 border-t-[3px] border-t-transparent border-b-[3px] border-b-transparent border-l-[5px] border-l-accent" />
                   </div>
                   <div className="absolute -right-10 -top-1 -bottom-1 flex flex-col items-center">
                     <div className="w-0 h-0 border-l-[3px] border-l-transparent border-r-[3px] border-r-transparent border-b-[5px] border-b-primary" />
                     <div className="flex-1 w-px bg-primary" />
-                    <span className="py-0.5 text-[8px] font-bold text-primary bg-slate-50 [writing-mode:vertical-lr] tracking-wider">HEIGHT</span>
+                    <span className="py-0.5 text-[8px] font-bold text-primary bg-slate-50 [writing-mode:vertical-lr] tracking-wider">{t('method.popup.diagramHeight')}</span>
                     <div className="flex-1 w-px bg-primary" />
                     <div className="w-0 h-0 border-l-[3px] border-l-transparent border-r-[3px] border-r-transparent border-t-[5px] border-t-primary" />
                   </div>
                   <div className="flex items-center justify-center h-full">
-                    <span className="text-[9px] text-muted font-medium text-center px-2">Full frame<br />border to border</span>
+                    <span className="text-[9px] text-muted font-medium text-center px-2">{t('method.popup.fullFrame1')}<br />{t('method.popup.fullFrame2')}</span>
                   </div>
                 </div>
               </div>
@@ -367,7 +372,7 @@ function MeasurePopup({ type, onClose }) {
             onClick={onClose}
             className="w-full bg-amber-400 text-primary py-3 rounded-lg text-sm font-bold hover:bg-amber-300 shadow-lg shadow-amber-400/30 transition-colors cursor-pointer"
           >
-            {config.buttonText}
+            {t(config.buttonKey)}
           </button>
         </div>
       </div>

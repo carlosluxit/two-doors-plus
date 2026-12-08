@@ -1,37 +1,9 @@
 // Shared HTML template for quote PDFs.
 // Used by the admin print-to-PDF popup AND the client-side PDF attachment generator.
 
-const PRODUCT_TYPE_LABELS = {
-  single_hung: 'Single Hung Window',
-  horizontal_roller_xo: 'Horizontal Roller XO',
-  horizontal_roller_xox: 'Horizontal Roller XOX',
-  half_moon: 'Half Moon Window',
-  circle: 'Circle Window',
-  special_shape: 'Special Shape Window',
-  geometric: 'Geometric Window',
-  single_door: 'Single Door',
-  bermuda_door: 'Bermuda Door',
-  double_door: 'Double Door',
-  picture_window: 'Picture Window',
-  side_light: 'Side Light',
-  sgd_2_panel: '2-Panel Sliding Door',
-  sgd_3_panel: '3-Panel Sliding Door',
-  sgd_4_panel: '4-Panel Sliding Door',
-};
+import { translate } from '../i18n';
 
-const DOOR_VARIANT_LABELS = {
-  traditional: 'Traditional',
-  design: 'Design',
-  wg_traditional: 'Wood Grain Traditional',
-  wg_design: 'Wood Grain Design',
-};
-
-const GLASS_TYPE_LABELS = {
-  clear: 'Clear',
-  tint: 'Tint',
-  lowe_366: 'Lowe-366',
-  frosted: 'Frosted',
-};
+const money = (n) => `$${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export const THUMB_SLUGS = {
   single_hung: 'single-hung',
@@ -49,16 +21,17 @@ export const THUMB_SLUGS = {
   sgd_4_panel: 'sgd-4-panel',
 };
 
-function formatItemDetails(li) {
+function formatItemDetails(li, tr) {
   const parts = [];
-  if (li.door_variant) parts.push(DOOR_VARIANT_LABELS[li.door_variant] || li.door_variant);
-  if (li.glass_type) parts.push(GLASS_TYPE_LABELS[li.glass_type] || li.glass_type);
+  if (li.door_variant && li.door_variant !== 'traditional') parts.push(tr(`doorStyle.${li.door_variant}`));
+  if (li.config) parts.push(li.config);
+  if (li.glass_type) parts.push(tr(`glass.${li.glass_type}`));
   return parts.join(' · ');
 }
 
-function formatSize(li) {
-  if (li.product_type === 'circle') return `${li.width}" diameter`;
-  if (li.product_type === 'half_moon') return `${li.width}" W + ${li.height}" H`;
+function formatSize(li, tr) {
+  if (li.product_type === 'circle') return `${li.width}" ${tr('quote.diameterShort')}`;
+  if (li.product_type === 'half_moon') return `${li.width}" + ${li.height}"`;
   return `${li.width}" × ${li.height}"`;
 }
 
@@ -100,18 +73,22 @@ const LOGO_SVG_DATA_URI = `data:image/svg+xml,${encodeURIComponent(LOGO_SVG)}`;
  * @param {string} origin - origin for absolute asset URLs (optional; omit for no thumbnails)
  * @param {object} thumbsMap - optional map of slug -> data URI (inline SVGs)
  * @param {string} logoDataUri - optional rasterized PNG data URI for the header brand logo. Recommended when rendering via html2canvas; if omitted, falls back to inline SVG which renders fine in print-from-browser but may fail under html2canvas.
+ * @param {object} options - { customer: true } builds the customer copy: one Total Project Price, no per-item or installation prices. { lang: 'en' | 'es' }.
  * @returns {string} HTML
  */
-export function buildQuotePdfHtml(quote, items, origin = '', thumbsMap = null, logoDataUri = null) {
+export function buildQuotePdfHtml(quote, items, origin = '', thumbsMap = null, logoDataUri = null, options = {}) {
+  const customer = !!options.customer;
+  const lang = options.lang || quote.language || 'en';
+  const tr = (key, vars) => translate(lang, key, vars);
   const headerLogoSrc = logoDataUri || LOGO_SVG_DATA_URI;
-  const fmtDate = (d) => new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const fmtDate = (d) => new Date(d).toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   const expiryDate = new Date(quote.created_at);
   expiryDate.setDate(expiryDate.getDate() + 5);
 
   const itemRows = (items || []).map((li, i) => {
-    const typeName = PRODUCT_TYPE_LABELS[li.product_type] || li.product_type;
-    const details = formatItemDetails(li);
-    const size = formatSize(li);
+    const typeName = tr(`type.${li.product_type}`);
+    const details = formatItemDetails(li, tr);
+    const size = formatSize(li, tr);
     const thumbUrl = getThumbUrl(li.product_type, origin, thumbsMap);
     const displayPrice = li.unit_total > 0 ? `$${Math.round(li.base_price * 1.30).toLocaleString()}` : 'TBD';
     const displayInstall = li.unit_total > 0 ? `$${Math.round(li.install_fee).toLocaleString()}` : 'TBD';
@@ -123,7 +100,7 @@ export function buildQuotePdfHtml(quote, items, origin = '', thumbsMap = null, l
           <table class="layout"><tr>
             ${thumbUrl ? `<td style="width:36px;vertical-align:middle;"><img src="${thumbUrl}" class="item-thumb" /></td>` : ''}
             <td style="vertical-align:middle;${thumbUrl ? 'padding-left:8px;' : ''}">
-              ${li.label ? `<div class="item-detail"><strong>Label:</strong> ${li.label}</div>` : ''}
+              ${li.label ? `<div class="item-detail"><strong>${tr('pdf.label')}:</strong> ${li.label}</div>` : ''}
               <div class="item-name">${typeName}</div>
               ${details ? `<div class="item-detail">${details}</div>` : ''}
             </td>
@@ -131,13 +108,19 @@ export function buildQuotePdfHtml(quote, items, origin = '', thumbsMap = null, l
         </td>
         <td style="text-align:center;">${size}</td>
         <td style="text-align:center;">${li.quantity}</td>
-        <td style="text-align:right;">${displayPrice}</td>
+        ${customer ? '' : `<td style="text-align:right;">${displayPrice}</td>
         <td style="text-align:right;">${displayInstall}</td>
-        <td style="text-align:right;font-weight:600;">${lineTotal}</td>
+        <td style="text-align:right;font-weight:600;">${lineTotal}</td>`}
       </tr>`;
   }).join('');
 
-  const totalDisplay = quote.total > 0 ? `$${Math.round(quote.total).toLocaleString()}` : 'Custom Quote';
+  const totalDisplay = quote.total > 0 ? money(quote.total) : tr('pdf.customQuote');
+  const discount = Number(quote.discount_amount || 0);
+  const discountLine = discount > 0
+    ? tr('quote.discountLine', { code: quote.promo_code || '', amount: money(discount) })
+    : '';
+  const unpriced = (items || []).filter((li) => !(li.line_total > 0)).length;
+  const frameColor = quote.frame_color ? tr(`frame.${quote.frame_color}`) : '';
 
   return `<!DOCTYPE html>
 <html>
@@ -174,7 +157,7 @@ export function buildQuotePdfHtml(quote, items, origin = '', thumbsMap = null, l
   .footer { text-align: center; font-size: 10px; color: #9ca3af; margin-top: 20px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
   .info-table { width: 100%; border-collapse: collapse; }
   .info-table td { padding: 3px 0; font-size: 12px; }
-  .info-label { color: #9ca3af; font-size: 10px; width: 90px; vertical-align: top; }
+  .info-label { color: #9ca3af; font-size: 10px; width: 112px; padding-right: 8px; vertical-align: top; }
 </style>
 </head>
 <body>
@@ -186,39 +169,40 @@ export function buildQuotePdfHtml(quote, items, origin = '', thumbsMap = null, l
             <td style="width:42px;vertical-align:middle;"><img src="${headerLogoSrc}" alt="EZPZ Windows" style="width:36px;height:38px;display:block;" /></td>
             <td style="vertical-align:middle;padding-left:10px;">
               <div style="font-size:15px;font-weight:700;color:#fff;">EZPZ Windows</div>
-              <div style="font-size:8px;color:#93c5fd;text-transform:uppercase;letter-spacing:0.08em;">Hurricane Impact Windows & Doors</div>
+              <div style="font-size:8px;color:#93c5fd;text-transform:uppercase;letter-spacing:0.08em;">${tr('header.tagline')}</div>
             </td>
           </tr></table>
-          <div style="margin-top:14px;font-size:20px;font-weight:700;color:#fff;">Guaranteed Quote</div>
+          <div style="margin-top:14px;font-size:20px;font-weight:700;color:#fff;">${tr('pdf.title')}</div>
           <div style="font-size:12px;color:#93c5fd;margin-top:2px;">${quote.quote_number}</div>
         </td>
         <td style="width:40%;text-align:right;vertical-align:top;">
-          <div style="font-size:28px;font-weight:800;color:#0ea5e9;line-height:1.1;">${totalDisplay}</div>
-          <div style="font-size:10px;color:#93c5fd;margin-top:4px;">Total Project Cost</div>
+          <div style="font-size:10px;color:#93c5fd;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.08em;">${tr('quote.totalLabel')}</div>
+          <div style="font-size:26px;font-weight:800;color:#fbbf24;line-height:1.1;">${totalDisplay}</div>
+          ${discountLine ? `<div style="font-size:10px;color:#6ee7b7;margin-top:4px;">${discountLine}</div>` : ''}
         </td>
       </tr>
     </table>
     <div style="margin-top:12px;font-size:11px;color:#93c5fd;">
-      Issued: ${fmtDate(quote.created_at)} &nbsp;·&nbsp; Valid until: ${fmtDate(expiryDate)}
+      ${tr('quote.issued', { date: fmtDate(quote.created_at) })} &nbsp;·&nbsp; ${tr('quote.validUntil', { date: fmtDate(expiryDate) })}
     </div>
   </div>
 
   <div class="section no-break" style="border:1px solid #e2e8f0;border-radius:8px;padding:18px 20px;margin-bottom:14px;background:#ffffff;">
-    <h2 style="margin:0 0 10px;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">Project Details</h2>
+    <h2 style="margin:0 0 10px;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">${tr('quote.projectDetails')}</h2>
     <table class="layout" style="width:100%;">
       <tr>
         <td style="width:50%;vertical-align:top;">
           <table class="info-table">
-            <tr><td class="info-label">Client</td><td style="font-weight:600;">${quote.client_first_name} ${quote.client_last_name}</td></tr>
-            <tr><td class="info-label">Email</td><td>${quote.client_email}</td></tr>
-            <tr><td class="info-label">Phone</td><td>${quote.client_phone || '—'}</td></tr>
+            <tr><td class="info-label">${tr('quote.client')}</td><td style="font-weight:600;">${quote.client_first_name} ${quote.client_last_name}</td></tr>
+            <tr><td class="info-label">${tr('quote.email')}</td><td>${quote.client_email}</td></tr>
+            <tr><td class="info-label">${tr('quote.phone')}</td><td>${quote.client_phone || '—'}</td></tr>
           </table>
         </td>
         <td style="width:50%;vertical-align:top;">
           <table class="info-table">
-            <tr><td class="info-label">Property</td><td>${quote.client_address || ''}${quote.client_city ? `, ${quote.client_city}` : ''} ${quote.client_zip || ''}</td></tr>
-            <tr><td class="info-label">Project</td><td style="text-transform:capitalize;">${quote.project_type || '—'}</td></tr>
-            <tr><td class="info-label">Measured</td><td style="text-transform:capitalize;">${quote.measure_from || '—'}</td></tr>
+            <tr><td class="info-label">${tr('quote.property')}</td><td>${quote.client_address || ''}${quote.client_city ? `, ${quote.client_city}` : ''} ${quote.client_zip || ''}</td></tr>
+            <tr><td class="info-label">${tr('quote.measurement')}</td><td>${quote.measure_from ? tr(quote.measure_from === 'outside' ? 'quote.measureOutside' : 'quote.measureInside') : '—'}</td></tr>
+            ${frameColor ? `<tr><td class="info-label">${tr('quote.frameColor')}</td><td>${frameColor}</td></tr>` : ''}
           </table>
         </td>
       </tr>
@@ -226,32 +210,44 @@ export function buildQuotePdfHtml(quote, items, origin = '', thumbsMap = null, l
   </div>
 
   <div class="section" style="border:1px solid #e2e8f0;border-radius:8px;padding:18px 20px;margin-bottom:14px;background:#ffffff;">
-    <h2 style="margin:0 0 10px;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">Bill of Materials</h2>
+    <h2 style="margin:0 0 10px;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">${customer ? tr('quote.selection') : 'Bill of Materials'}</h2>
     <table class="items">
       <thead>
         <tr>
           <th style="width:24px;">#</th>
-          <th>Item</th>
-          <th style="text-align:center;width:90px;">Size</th>
-          <th style="text-align:center;width:36px;">Qty</th>
-          <th style="text-align:right;width:70px;">Price</th>
+          <th>${tr('pdf.item')}</th>
+          <th style="text-align:center;width:110px;">${tr('pdf.size')}</th>
+          <th style="text-align:center;width:44px;">${tr('common.qty')}</th>
+          ${customer ? '' : `<th style="text-align:right;width:70px;">Price</th>
           <th style="text-align:right;width:70px;">Install</th>
-          <th style="text-align:right;width:70px;">Total</th>
+          <th style="text-align:right;width:70px;">Total</th>`}
         </tr>
       </thead>
       <tbody>${itemRows}</tbody>
     </table>
-    ${quote.total > 0 ? `<div class="total-row">Total: ${totalDisplay}</div>` : ''}
+    ${!customer && quote.total > 0 ? `<div class="total-row">${discountLine ? `<div style="font-size:11px;font-weight:500;color:#059669;">${discountLine}</div>` : ''}Total: ${totalDisplay}</div>` : ''}
   </div>
 
+  ${customer && quote.total > 0 ? `
+  <div class="no-break" style="border:2px solid #0f2942;border-radius:8px;padding:16px 20px;margin-bottom:14px;background:#ffffff;">
+    <table class="layout" style="width:100%;"><tr>
+      <td style="vertical-align:middle;">
+        <div style="font-size:14px;font-weight:700;color:#0f2942;">${tr('quote.totalLabel')}</div>
+        <div style="font-size:11px;color:#6b7280;margin-top:3px;">${tr('quote.includes')}</div>
+        ${discountLine ? `<div style="font-size:11px;color:#059669;margin-top:3px;">${discountLine}</div>` : ''}
+        ${unpriced > 0 ? `<div style="font-size:11px;color:#0369a1;margin-top:3px;">${tr(unpriced === 1 ? 'quote.unpricedOne' : 'quote.unpricedMany', { count: unpriced })}</div>` : ''}
+      </td>
+      <td style="vertical-align:middle;text-align:right;font-size:22px;font-weight:800;color:#0f2942;white-space:nowrap;">${totalDisplay}</td>
+    </tr></table>
+  </div>` : ''}
+
   <div class="guarantee no-break" style="background:#fffbeb;background-color:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:14px 18px;font-size:11px;color:#92400e;margin-bottom:14px;line-height:1.6;">
-    <strong>5-Day Price Guarantee</strong> — This quote is guaranteed until ${fmtDate(expiryDate)},
-    subject to on-site measurement verification. Final pricing confirmed after the complimentary expert visit.
+    <strong>${tr('pdf.guaranteeTitle')}</strong> — ${tr('pdf.guaranteeBody', { date: fmtDate(expiryDate) })}
   </div>
 
   <div class="footer no-break">
     <div style="font-weight:600;color:#0f2942;margin-bottom:3px;">EZPZ Windows</div>
-    South Florida's Hurricane Impact Window & Door Specialists · (786) 555-1234
+    ${tr('pdf.footer')} · (786) 555-1234
   </div>
 </body>
 </html>`;

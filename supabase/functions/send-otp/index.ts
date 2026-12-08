@@ -22,25 +22,43 @@ function generateCode() {
   return String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0');
 }
 
-function emailHtml(code: string) {
+const COPY = {
+  en: {
+    subject: (code: string) => `Your EZPZ Windows verification code: ${code}`,
+    heading: 'Verify Your Quote',
+    intro: 'Your verification code is:',
+    expires: "This code expires in 10 minutes. If you didn't request this, you can safely ignore this email.",
+    footer: "EZPZ Windows · South Florida's Hurricane Impact Door & Window Specialists",
+  },
+  es: {
+    subject: (code: string) => `Su código de verificación de EZPZ Windows: ${code}`,
+    heading: 'Verifique su cotización',
+    intro: 'Su código de verificación es:',
+    expires: 'Este código vence en 10 minutos. Si usted no lo solicitó, puede ignorar este correo.',
+    footer: 'EZPZ Windows · Especialistas en ventanas y puertas de impacto contra huracanes del sur de la Florida',
+  },
+};
+
+function emailHtml(code: string, lang: 'en' | 'es') {
+  const c = COPY[lang];
   return `<!DOCTYPE html>
-<html>
+<html lang="${lang}">
 <head><meta charset="UTF-8"></head>
 <body style="margin:0;padding:0;background:#f9fafb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
   <div style="max-width:480px;margin:40px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
     <div style="background:#0f2942;padding:32px;text-align:center;">
       <div style="font-size:12px;color:#93c5fd;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;">EZPZ Windows</div>
-      <h1 style="color:#fff;margin:0;font-size:22px;font-weight:800;">Verify Your Quote</h1>
+      <h1 style="color:#fff;margin:0;font-size:22px;font-weight:800;">${c.heading}</h1>
     </div>
     <div style="padding:32px;text-align:center;">
-      <p style="margin:0 0 16px;font-size:14px;color:#374151;">Your verification code is:</p>
+      <p style="margin:0 0 16px;font-size:14px;color:#374151;">${c.intro}</p>
       <div style="display:inline-block;background:#f3f4f6;padding:18px 28px;border-radius:12px;font-size:34px;font-weight:800;letter-spacing:8px;color:#0f2942;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">
         ${code}
       </div>
-      <p style="margin:20px 0 0;font-size:12px;color:#9ca3af;">This code expires in 10 minutes. If you didn't request this, you can safely ignore this email.</p>
+      <p style="margin:20px 0 0;font-size:12px;color:#9ca3af;">${c.expires}</p>
     </div>
     <div style="padding:16px 32px;border-top:1px solid #f3f4f6;text-align:center;font-size:11px;color:#9ca3af;">
-      EZPZ Windows · South Florida's Hurricane Impact Door & Window Specialists
+      ${c.footer}
     </div>
   </div>
 </body>
@@ -51,7 +69,8 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
 
   try {
-    const { email } = await req.json();
+    const { email, lang: rawLang } = await req.json();
+    const lang: 'en' | 'es' = rawLang === 'es' ? 'es' : 'en';
     if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
       return new Response(JSON.stringify({ error: 'Invalid email' }), {
         status: 400,
@@ -102,8 +121,8 @@ serve(async (req) => {
       body: JSON.stringify({
         from: 'EZPZ Windows <info@ezpzwindows.com>',
         to: [email],
-        subject: `Your EZPZ Windows verification code: ${code}`,
-        html: emailHtml(code),
+        subject: COPY[lang].subject(code),
+        html: emailHtml(code, lang),
       }),
     });
 

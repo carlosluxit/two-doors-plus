@@ -14,8 +14,10 @@ const STATUS_COLORS = {
 
 const PRODUCT_TYPE_LABELS = {
   single_hung: 'Single Hung Window',
-  horizontal_roller_xo: 'Horizontal Roller XO',
-  horizontal_roller_xox: 'Horizontal Roller XOX',
+  horizontal_roller_xo: 'Horizontal Roller XO (Impact Slider)',
+  horizontal_roller_xox: 'Horizontal Roller XOX (3pc Slider)',
+  casement: 'Casement Window (no price on file)',
+  fixed_window: 'Fixed Impact Window (no price on file)',
   half_moon: 'Half Moon Window',
   circle: 'Circle Window',
   special_shape: 'Special Shape Window',
@@ -69,6 +71,7 @@ const CATEGORY_LABELS = {
 function formatItemDetails(li) {
   const parts = [];
   if (li.door_variant) parts.push(DOOR_VARIANTS[li.door_variant] || li.door_variant);
+  if (li.config) parts.push(`Config ${li.config}`);
   if (li.glass_type) parts.push(GLASS_TYPES[li.glass_type] || li.glass_type);
   return parts.join(' · ');
 }
@@ -285,6 +288,10 @@ export default function AdminQuotes() {
                     <div><span className="text-muted block text-[10px] uppercase tracking-wide">Phone</span>{q.client_phone || '\u2014'}</div>
                     <div><span className="text-muted block text-[10px] uppercase tracking-wide">Address</span>{q.client_address || '\u2014'}, {q.client_city} {q.client_zip}</div>
                     <div><span className="text-muted block text-[10px] uppercase tracking-wide">Measurement</span>{q.measure_from}</div>
+                    {q.frame_color && <div><span className="text-muted block text-[10px] uppercase tracking-wide">Frame color</span><span className="capitalize">{q.frame_color}</span></div>}
+                    {q.quote_mode && <div><span className="text-muted block text-[10px] uppercase tracking-wide">Quote option</span>{q.quote_mode === 'quick' ? 'Quick & Easy' : 'Detailed Selection'}</div>}
+                    {q.language && <div><span className="text-muted block text-[10px] uppercase tracking-wide">Language</span>{q.language === 'es' ? 'Spanish' : 'English'}</div>}
+                    {q.promo_code && <div><span className="text-muted block text-[10px] uppercase tracking-wide">Promo code</span>{q.promo_code} (−${Number(q.discount_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })})</div>}
                   </div>
 
                   {/* Internal note — price list */}

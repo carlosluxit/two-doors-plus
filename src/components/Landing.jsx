@@ -1,21 +1,23 @@
 import { Shield, Clock, Lock, CheckCircle, ArrowRight, Star, BadgeDollarSign, Ruler, FileText } from 'lucide-react';
 import { useQuoteDispatch } from '../context/QuoteContext';
+import { useLang } from '../i18n';
 
 const TRUST_ITEMS = [
-  { icon: Clock, label: 'Instant Quote', desc: 'Real pricing in under 2 minutes' },
-  { icon: Lock, label: 'Data Privacy', desc: 'Your info stays with us only' },
-  { icon: BadgeDollarSign, label: 'Guaranteed Price', desc: 'Valid for 5 days, no surprises' },
-  { icon: Shield, label: 'Miami-Dade Approved', desc: 'All products code-compliant' },
+  { icon: Clock, labelKey: 'landing.trust.instant.label', descKey: 'landing.trust.instant.desc' },
+  { icon: Lock, labelKey: 'landing.trust.privacy.label', descKey: 'landing.trust.privacy.desc' },
+  { icon: BadgeDollarSign, labelKey: 'landing.trust.price.label', descKey: 'landing.trust.price.desc' },
+  { icon: Shield, labelKey: 'landing.trust.approved.label', descKey: 'landing.trust.approved.desc' },
 ];
 
 const STEPS_INFO = [
-  { num: '1', icon: Ruler, title: 'Build Your Project', desc: 'Tell us about your doors and windows with simple measurements' },
-  { num: '2', icon: FileText, title: 'Review Your Quote', desc: 'Get transparent pricing with product and installation breakdown' },
-  { num: '3', icon: CheckCircle, title: 'Confirm Eligibility', desc: 'Free expert verification — no obligation, no pressure' },
+  { num: '1', icon: Ruler, titleKey: 'landing.how.step1.title', descKey: 'landing.how.step1.desc' },
+  { num: '2', icon: FileText, titleKey: 'landing.how.step2.title', descKey: 'landing.how.step2.desc' },
+  { num: '3', icon: CheckCircle, titleKey: 'landing.how.step3.title', descKey: 'landing.how.step3.desc' },
 ];
 
 export default function Landing() {
   const dispatch = useQuoteDispatch();
+  const { t } = useLang();
   const start = () => dispatch({ type: 'SET_STEP', step: 1 });
 
   return (
@@ -29,29 +31,28 @@ export default function Landing() {
         <div className="relative max-w-5xl mx-auto px-5 py-24 sm:py-32 lg:py-40">
           <div className="max-w-2xl">
             <div className="flex flex-wrap gap-2.5 mb-8">
-              {TRUST_ITEMS.map(({ icon: Icon, label }) => (
-                <span key={label} className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/15 text-white text-xs font-medium px-3.5 py-2 rounded-full">
+              {TRUST_ITEMS.map(({ icon: Icon, labelKey }) => (
+                <span key={labelKey} className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/15 text-white text-xs font-medium px-3.5 py-2 rounded-full">
                   <Icon className="w-3.5 h-3.5 text-accent" strokeWidth={2} />
-                  {label}
+                  {t(labelKey)}
                 </span>
               ))}
             </div>
             <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight text-white mb-6">
-              Hurricane Impact Windows & Doors. Made EZPZ.
+              {t('landing.heroTitle')}
             </h2>
             <p className="text-slate-300 text-lg sm:text-xl mb-10 max-w-lg leading-relaxed">
-              See your exact price in under two minutes. Guaranteed pricing,
-              professional installation, and a free expert verification visit the same week.
+              {t('landing.heroSubtitle')}
             </p>
             <button
               onClick={start}
               className="group relative inline-flex items-center gap-3 bg-amber-400 hover:bg-amber-300 text-primary px-8 py-4 rounded-xl text-base font-bold tracking-wide transition-all cursor-pointer shadow-xl shadow-amber-400/30 hover:shadow-2xl hover:shadow-amber-400/40 hover:-translate-y-0.5"
             >
-              Get Your Free Quote
+              {t('landing.heroCta')}
               <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" strokeWidth={2} />
             </button>
             <p className="text-slate-400 text-sm mt-6">
-              500+ South Florida homeowners quoted this month.
+              {t('landing.heroSocialProof')}
             </p>
           </div>
         </div>
@@ -60,18 +61,18 @@ export default function Landing() {
       {/* How It Works */}
       <section className="py-24">
         <div className="max-w-4xl mx-auto px-5">
-          <p className="text-accent text-xs font-semibold tracking-widest uppercase text-center mb-3">Simple Process</p>
+          <p className="text-accent text-xs font-semibold tracking-widest uppercase text-center mb-3">{t('landing.how.eyebrow')}</p>
           <h3 className="text-3xl font-bold text-center text-primary mb-16">
-            How It Works
+            {t('landing.how.title')}
           </h3>
           <div className="grid md:grid-cols-3 gap-12">
-            {STEPS_INFO.map(({ num, icon: Icon, title, desc }) => (
+            {STEPS_INFO.map(({ num, icon: Icon, titleKey, descKey }) => (
               <div key={num} className="text-center">
                 <div className="w-16 h-16 bg-accent/10 rounded-2xl flex items-center justify-center mx-auto mb-5">
                   <Icon className="w-7 h-7 text-accent" strokeWidth={1.5} />
                 </div>
-                <h4 className="text-base font-bold text-primary mb-2">{title}</h4>
-                <p className="text-sm text-muted leading-relaxed">{desc}</p>
+                <h4 className="text-base font-bold text-primary mb-2">{t(titleKey)}</h4>
+                <p className="text-sm text-muted leading-relaxed">{t(descKey)}</p>
               </div>
             ))}
           </div>
@@ -80,7 +81,7 @@ export default function Landing() {
               onClick={start}
               className="group inline-flex items-center gap-3 bg-accent hover:bg-accent-light text-white px-8 py-4 rounded-xl text-base font-semibold tracking-wide transition-all cursor-pointer shadow-lg shadow-accent/20 hover:shadow-xl hover:shadow-accent/30 hover:-translate-y-0.5"
             >
-              Get Started Now
+              {t('landing.how.cta')}
               <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" strokeWidth={2} />
             </button>
           </div>
@@ -90,25 +91,25 @@ export default function Landing() {
       {/* What Makes Us Different */}
       <section className="py-24 bg-primary">
         <div className="max-w-3xl mx-auto px-5">
-          <p className="text-accent text-xs font-semibold tracking-widest uppercase text-center mb-3">The Difference</p>
+          <p className="text-accent text-xs font-semibold tracking-widest uppercase text-center mb-3">{t('landing.why.eyebrow')}</p>
           <h3 className="text-3xl font-bold text-center text-white mb-5">
-            Why Homeowners Choose Us
+            {t('landing.why.title')}
           </h3>
           <p className="text-center text-slate-400 text-sm mb-14 max-w-md mx-auto">
-            Real prices, quality products, and a team that stands behind every installation.
+            {t('landing.why.subtitle')}
           </p>
           <div className="grid sm:grid-cols-2 gap-4">
             {[
-              'Instant, transparent pricing you can trust',
-              'Your information stays private — always',
-              'Guaranteed price locked in for 5 days',
-              'All products Miami-Dade NOA approved',
-              'Free professional verification visit at your home',
-              'Flexible financing options available',
-            ].map((item) => (
-              <div key={item} className="flex items-start gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
+              'landing.why.item1',
+              'landing.why.item2',
+              'landing.why.item3',
+              'landing.why.item4',
+              'landing.why.item5',
+              'landing.why.item6',
+            ].map((itemKey) => (
+              <div key={itemKey} className="flex items-start gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
                 <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" strokeWidth={2} />
-                <span className="text-sm text-slate-200 leading-relaxed">{item}</span>
+                <span className="text-sm text-slate-200 leading-relaxed">{t(itemKey)}</span>
               </div>
             ))}
           </div>
@@ -118,15 +119,15 @@ export default function Landing() {
       {/* Reviews */}
       <section className="py-24 bg-white">
         <div className="max-w-4xl mx-auto px-5">
-          <p className="text-accent text-xs font-semibold tracking-widest uppercase text-center mb-3">Testimonials</p>
+          <p className="text-accent text-xs font-semibold tracking-widest uppercase text-center mb-3">{t('landing.reviews.eyebrow')}</p>
           <h3 className="text-3xl font-bold text-center text-primary mb-16">
-            What Homeowners Say
+            {t('landing.reviews.title')}
           </h3>
           <div className="grid md:grid-cols-3 gap-8">
             {[
-              { name: 'Maria G.', loc: 'Miami Beach', text: 'Finally a company that gives you a real price upfront. No games, no 10 sales people calling me.' },
-              { name: 'James R.', loc: 'Coral Gables', text: 'Got my quote in 2 minutes. The verification visit was professional and no pressure at all.' },
-              { name: 'Ana S.', loc: 'Fort Lauderdale', text: 'The windows are amazing. Price was exactly what they quoted online. Highly recommend!' },
+              { name: 'Maria G.', loc: 'Miami Beach', textKey: 'landing.reviews.r1.text' },
+              { name: 'James R.', loc: 'Coral Gables', textKey: 'landing.reviews.r2.text' },
+              { name: 'Ana S.', loc: 'Fort Lauderdale', textKey: 'landing.reviews.r3.text' },
             ].map((review) => (
               <div key={review.name} className="border border-slate-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow">
                 <div className="flex gap-1 mb-4">
@@ -134,7 +135,7 @@ export default function Landing() {
                     <Star key={i} className="w-5 h-5 fill-amber-400 text-amber-400" />
                   ))}
                 </div>
-                <p className="text-base text-slate-700 leading-relaxed mb-5">&ldquo;{review.text}&rdquo;</p>
+                <p className="text-base text-slate-700 leading-relaxed mb-5">&ldquo;{t(review.textKey)}&rdquo;</p>
                 <div className="text-sm font-bold text-primary">{review.name}</div>
                 <div className="text-xs text-muted mt-0.5">{review.loc}</div>
               </div>
@@ -150,15 +151,15 @@ export default function Landing() {
           <div className="absolute inset-0 bg-primary/90" />
         </div>
         <div className="relative max-w-lg mx-auto px-5 py-24 text-center">
-          <h3 className="text-3xl font-bold text-white mb-4">Ready to Protect Your Home?</h3>
+          <h3 className="text-3xl font-bold text-white mb-4">{t('landing.cta.title')}</h3>
           <p className="text-slate-300 text-base mb-10">
-            Get your guaranteed quote in under 2 minutes. No obligations, no pressure.
+            {t('landing.cta.subtitle')}
           </p>
           <button
             onClick={start}
             className="group inline-flex items-center gap-3 bg-amber-400 hover:bg-amber-300 text-primary px-8 py-4 rounded-xl text-base font-bold tracking-wide transition-all cursor-pointer shadow-xl shadow-amber-400/30 hover:shadow-2xl hover:shadow-amber-400/40 hover:-translate-y-0.5"
           >
-            Start My Free Quote
+            {t('landing.cta.button')}
             <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" strokeWidth={2} />
           </button>
         </div>
@@ -170,24 +171,24 @@ export default function Landing() {
           <div className="grid sm:grid-cols-3 gap-8 text-left mb-8">
             <div>
               <h4 className="text-white text-sm font-semibold mb-3">EZPZ Windows</h4>
-              <p className="text-slate-400 text-xs leading-relaxed">South Florida's trusted hurricane impact windows &amp; doors specialists. Miami-Dade NOA approved. Real quotes in 2 minutes.</p>
+              <p className="text-slate-400 text-xs leading-relaxed">{t('landing.footer.about')}</p>
             </div>
             <div>
-              <h4 className="text-white text-sm font-semibold mb-3">Learn</h4>
+              <h4 className="text-white text-sm font-semibold mb-3">{t('landing.footer.learn')}</h4>
               <ul className="space-y-1.5 text-xs">
-                <li><a href="/hurricane-impact-windows-vs-shutters" className="text-slate-400 hover:text-slate-200 transition-colors">Impact windows vs shutters</a></li>
-                <li><a href="/miami-dade-noa-explained" className="text-slate-400 hover:text-slate-200 transition-colors">Miami-Dade NOA explained</a></li>
-                <li><a href="/best-hurricane-impact-window-brands" className="text-slate-400 hover:text-slate-200 transition-colors">Best impact window brands</a></li>
-                <li><a href="/florida-hurricane-window-code-requirements" className="text-slate-400 hover:text-slate-200 transition-colors">Florida code requirements</a></li>
-                <li><a href="/faq" className="text-slate-400 hover:text-slate-200 transition-colors">FAQ</a></li>
+                <li><a href="/hurricane-impact-windows-vs-shutters" className="text-slate-400 hover:text-slate-200 transition-colors">{t('landing.footer.linkShutters')}</a></li>
+                <li><a href="/miami-dade-noa-explained" className="text-slate-400 hover:text-slate-200 transition-colors">{t('landing.footer.linkNoa')}</a></li>
+                <li><a href="/best-hurricane-impact-window-brands" className="text-slate-400 hover:text-slate-200 transition-colors">{t('landing.footer.linkBrands')}</a></li>
+                <li><a href="/florida-hurricane-window-code-requirements" className="text-slate-400 hover:text-slate-200 transition-colors">{t('landing.footer.linkCode')}</a></li>
+                <li><a href="/faq" className="text-slate-400 hover:text-slate-200 transition-colors">{t('landing.footer.linkFaq')}</a></li>
               </ul>
             </div>
             <div>
-              <h4 className="text-white text-sm font-semibold mb-3">Company</h4>
+              <h4 className="text-white text-sm font-semibold mb-3">{t('landing.footer.company')}</h4>
               <ul className="space-y-1.5 text-xs">
-                <li><a href="/about" className="text-slate-400 hover:text-slate-200 transition-colors">About</a></li>
-                <li><a href="/contact" className="text-slate-400 hover:text-slate-200 transition-colors">Contact us</a></li>
-                <li><a href="/terms" className="text-slate-400 hover:text-slate-200 transition-colors">Terms &amp; Conditions</a></li>
+                <li><a href="/about" className="text-slate-400 hover:text-slate-200 transition-colors">{t('landing.footer.linkAbout')}</a></li>
+                <li><a href="/contact" className="text-slate-400 hover:text-slate-200 transition-colors">{t('landing.footer.linkContact')}</a></li>
+                <li><a href="/terms" className="text-slate-400 hover:text-slate-200 transition-colors">{t('landing.footer.linkTerms')}</a></li>
                 <li><a href="mailto:info@ezpzwindows.com" className="text-slate-400 hover:text-slate-200 transition-colors">info@ezpzwindows.com</a></li>
                 <li><a href="tel:+17865551234" className="text-slate-400 hover:text-slate-200 transition-colors">(786) 555-1234</a></li>
                 <li>
@@ -200,7 +201,7 @@ export default function Landing() {
             </div>
           </div>
           <div className="pt-6 border-t border-white/10 text-center">
-            <p className="text-slate-400 text-xs">&copy; 2026 EZPZ Windows. All rights reserved. Serving Miami-Dade, Broward &amp; Palm Beach counties.</p>
+            <p className="text-slate-400 text-xs">{t('landing.footer.copyright')}</p>
           </div>
         </div>
       </footer>
