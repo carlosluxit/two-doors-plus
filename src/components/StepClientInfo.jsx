@@ -40,7 +40,7 @@ export default function StepClientInfo() {
           <InputField icon={User} label={t('client.lastName')} value={clientInfo.lastName} onChange={(v) => update('lastName', v)} placeholder={t('client.placeholder.lastName')} />
         </div>
         <InputField icon={Mail} label={t('client.email')} type="email" value={clientInfo.email} onChange={(v) => update('email', v)} placeholder={t('client.placeholder.email')} />
-        <InputField icon={Phone} label={t('client.phone')} type="tel" value={clientInfo.phone} onChange={(v) => update('phone', v)} placeholder="(786) 555-1234" />
+        <InputField icon={Phone} label={t('client.phone')} type="tel" value={clientInfo.phone} onChange={(v) => update('phone', v)} placeholder="(305) 555-0100" />
         <InputField icon={MapPin} label={t('client.address')} value={clientInfo.address} onChange={(v) => update('address', v)} placeholder="123 Ocean Drive" />
         <div className="grid grid-cols-2 gap-3">
           <InputField icon={MapPin} label={t('client.city')} value={clientInfo.city} onChange={(v) => update('city', v)} placeholder="Miami" />

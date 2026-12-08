@@ -256,7 +256,7 @@ async function generateQuotePdf(quote: any, items: any[], lang: Lang): Promise<U
   if (line) { page.drawText(line, { x: margin, y, size: 9, font, color: gray }); y -= 14; }
 
   y -= 8;
-  page.drawText(safe(`${c.call}: (786) 555-1234`), { x: margin, y, size: 10, font: bold, color: navy });
+  page.drawText(safe(`${c.call}: (305) 786-0145`), { x: margin, y, size: 10, font: bold, color: navy });
   y -= 14;
   page.drawText('EZPZ Windows · info@ezpzwindows.com · ezpzwindows.com', { x: margin, y, size: 9, font, color: gray });
 
@@ -397,8 +397,8 @@ serve(async (req) => {
 
     <!-- CTA -->
     <div style="padding:32px;text-align:center;">
-      <a href="tel:7865551234" style="display:inline-block;background:#1e3a5f;color:#fff;text-decoration:none;padding:14px 32px;border-radius:12px;font-weight:700;font-size:15px;margin-bottom:16px;">
-        ${c.call}: (786) 555-1234
+      <a href="tel:+13057860145" style="display:inline-block;background:#1e3a5f;color:#fff;text-decoration:none;padding:14px 32px;border-radius:12px;font-weight:700;font-size:15px;margin-bottom:16px;">
+        ${c.call}: (305) 786-0145
       </a>
       <div style="font-size:12px;color:#9ca3af;margin-top:8px;">
         ${c.footer}

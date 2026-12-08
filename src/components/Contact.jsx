@@ -98,7 +98,7 @@ export default function Contact() {
                     type="tel"
                     value={form.phone}
                     onChange={update('phone')}
-                    placeholder="(786) 555-1234"
+                    placeholder="(305) 555-0100"
                     className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:border-accent focus:ring-1 focus:ring-accent outline-none"
                   />
                 </div>
@@ -139,7 +139,7 @@ export default function Contact() {
                   <Phone className="w-4 h-4 text-accent mt-0.5 flex-shrink-0" strokeWidth={1.5} />
                   <div>
                     <p className="text-sm font-medium text-gray-700">{t('contact.info.phone')}</p>
-                    <a href="tel:+17865551234" className="text-sm text-gray-500 hover:text-accent">(786) 555-1234</a>
+                    <a href="tel:+13057860145" className="text-sm text-gray-500 hover:text-accent">(305) 786-0145</a>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">

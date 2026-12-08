@@ -247,7 +247,7 @@ export function buildQuotePdfHtml(quote, items, origin = '', thumbsMap = null, l
 
   <div class="footer no-break">
     <div style="font-weight:600;color:#0f2942;margin-bottom:3px;">EZPZ Windows</div>
-    ${tr('pdf.footer')} · (786) 555-1234
+    ${tr('pdf.footer')} · (305) 786-0145
   </div>
 </body>
 </html>`;
