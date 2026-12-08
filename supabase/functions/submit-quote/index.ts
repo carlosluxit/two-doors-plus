@@ -175,7 +175,7 @@ async function generateQuotePdf(quote: any, items: any[], lang: Lang): Promise<U
   page.drawText(total, { x: pageW - margin - bold.widthOfTextAtSize(total, totalSize), y: pageH - 75, size: totalSize, font: bold, color: amber });
   const expiryDate = new Date(quote.created_at);
   expiryDate.setDate(expiryDate.getDate() + 5);
-  const fmtDate = (d: Date) => d.toLocaleDateString(c.locale, { month: 'short', day: 'numeric', year: 'numeric' });
+  const fmtDate = (d: Date) => d.toLocaleDateString(c.locale, { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' });
   const expText = safe(`${c.validUntil} ${fmtDate(expiryDate)}`);
   page.drawText(expText, { x: pageW - margin - font.widthOfTextAtSize(expText, 9), y: pageH - 98, size: 9, font, color: sky });
 
@@ -198,7 +198,7 @@ async function generateQuotePdf(quote: any, items: any[], lang: Lang): Promise<U
 
   y -= 10;
   page.drawText(safe(c.selection), { x: margin, y, size: 13, font: bold, color: dark });
-  y -= 18;
+  y -= 30;
 
   const colX = { desc: margin, size: margin + 360, qty: pageW - margin };
   page.drawRectangle({ x: margin - 4, y: y - 4, width: pageW - 2 * margin + 8, height: 22, color: lightGray });
@@ -314,7 +314,7 @@ serve(async (req) => {
     const expiryDate = new Date(quote.created_at);
     expiryDate.setDate(expiryDate.getDate() + 5);
     const fmtDate = (d: Date) =>
-      d.toLocaleDateString(c.locale, { month: 'long', day: 'numeric', year: 'numeric' });
+      d.toLocaleDateString(c.locale, { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' });
 
     const html = `
 <!DOCTYPE html>
