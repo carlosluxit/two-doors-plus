@@ -19,7 +19,7 @@ export default {
   'landing.how.step1.title': 'Build Your Project',
   'landing.how.step1.desc': 'Tell us about your doors and windows with simple measurements',
   'landing.how.step2.title': 'Review Your Quote',
-  'landing.how.step2.desc': 'Get transparent pricing with product and installation breakdown',
+  'landing.how.step2.desc': 'Get one guaranteed total price — product, installation, permits and fees included',
   'landing.how.step3.title': 'Confirm Eligibility',
   'landing.how.step3.desc': 'Free expert verification — no obligation, no pressure',
   'landing.how.cta': 'Get Started Now',

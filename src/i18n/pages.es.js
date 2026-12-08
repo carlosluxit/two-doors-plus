@@ -19,7 +19,7 @@ export default {
   'landing.how.step1.title': 'Arme su proyecto',
   'landing.how.step1.desc': 'Cuéntenos sobre sus puertas y ventanas con medidas sencillas',
   'landing.how.step2.title': 'Revise su cotización',
-  'landing.how.step2.desc': 'Obtenga precios transparentes con el desglose de producto e instalación',
+  'landing.how.step2.desc': 'Obtenga un solo precio total garantizado: producto, instalación, permisos y cargos incluidos',
   'landing.how.step3.title': 'Confirme su elegibilidad',
   'landing.how.step3.desc': 'Verificación gratuita por un experto — sin compromiso, sin presión',
   'landing.how.cta': 'Comience ahora',
